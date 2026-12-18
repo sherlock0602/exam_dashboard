@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌱 聽憑風引 OS V3.7</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        /* ==========================================
+           🎨 1. 主題調色盤 & 統一毛玻璃/陰影參數 (Glassmorphism)
+           ========================================== */
+        :root {
+            --window-blur: blur(14px);
+            --window-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            --window-border-radius: 16px;
+            --btn-transition: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        :root, body[data-theme="default"] {
+            --bg-color: #f0f8ff; --panel-bg: rgba(255, 255, 255, 0.85); --text-main: #34495e; --text-muted: #95a5a6;
+            --accent: #74b9ff; --accent-shadow: rgba(116, 185, 255, 0.3);
+            --success: #81c784; --warning: #ffb142; --danger: #ffb6b9; 
+            --unfinished-border: #1e3799; --finished-border: #ffb6c1;
+            --clock-bg: rgba(234, 244, 255, 0.9); --window-border: rgba(116, 185, 255, 0.6);
+        }
+
+        body[data-theme="dark"] {
+            --bg-color: #0b0c10; --panel-bg: rgba(30, 30, 42, 0.85); --text-main: #e0e0e0; --text-muted: #8a8d9b;
+            --accent: #a388ee; --accent-shadow: rgba(163, 136, 238, 0.4);
+            --success: #81c784; --warning: #f39c12; --danger: #ff5252;
+            --unfinished-border: #a388ee; --finished-border: #3b3d54;
+            --clock-bg: rgba(40, 42, 58, 0.85); --window-border: rgba(163, 136, 238, 0.5);
+            --window-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            background-color: #0a0b16; 
+            background-image: 
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='rgba(255,255,255,0.9)' d='M50 25 C50 45 45 50 25 50 C45 50 50 55 50 75 C50 55 55 50 75 50 C55 50 50 45 50 25 Z'/%3E%3C/svg%3E"),
+                radial-gradient(circle at 85% 15%, rgba(255, 255, 245, 1) 0%, rgba(255, 255, 245, 0.9) 2.5%, rgba(253, 246, 211, 0.5) 5%, rgba(253, 246, 211, 0.1) 15%, transparent 35%),
+                radial-gradient(circle at 85% 15%, #0a0b16 0%, rgba(10, 11, 22, 0.8) 15%, transparent 28%),
+                radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.8) 1px, transparent 1px),
+                radial-gradient(circle at 30% 60%, rgba(255, 255, 255, 0.9) 1.5px, transparent 1.5px),
+                radial-gradient(circle at 70% 40%, rgba(255, 255, 255, 0.7) 1px, transparent 1px),
+                radial-gradient(circle at 90% 80%, rgba(255, 255, 255, 0.5) 2px, transparent 2px),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 500'%3E%3Cpath fill='rgba(255,255,255,0.8)' d='M150 130 C150 146 142 150 130 150 C142 150 150 154 150 170 C150 154 158 150 170 150 C158 150 150 146 150 130 Z'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Cpath fill='rgba(255,255,255,0.4)' d='M150 130 C150 146 142 150 130 150 C142 150 150 154 150 170 C150 154 158 150 170 150 C158 150 150 146 150 130 Z'/%3E%3C/svg%3E"),
+                radial-gradient(ellipse at 20% 80%, rgba(65, 41, 145, 0.2) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 90%, rgba(33, 58, 143, 0.15) 0%, transparent 50%);
+            background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat, repeat, repeat, no-repeat, no-repeat;
+            background-size: 100px 100px, 100% 100%, 100% 100%, 120px 120px, 200px 200px, 150px 150px, 250px 250px, 300px 300px, 220px 220px, 100% 100%, 100% 100%;     
+            background-position: 15% 25%, center, center, 0 0, 0 0, 0 0, 0 0, 20px 20px, 100px 30px, center, center;
+            background-attachment: fixed;
+        }
+
+        body[data-theme="sakura"] {
+            --bg-color: #fff0f5; --panel-bg: rgba(255, 255, 255, 0.85); --text-main: #5a3e46; --text-muted: #d090a0;
+            --accent: #ff8fa3; --accent-shadow: rgba(255, 143, 163, 0.3);
+            --success: #81c784; --warning: #ffb142; --danger: #ff6b81;
+            --unfinished-border: #ff8fa3; --finished-border: #ffe4e8;
+            --clock-bg: rgba(255, 240, 245, 0.9); --window-border: rgba(255, 143, 163, 0.6);
+        }
+
+        body[data-theme="matcha"] {
+            --bg-color: #f1f8e9; --panel-bg: rgba(255, 255, 255, 0.85); --text-main: #33691e; --text-muted: #8bc34a;
+            --accent: #689f38; --accent-shadow: rgba(104, 159, 56, 0.3);
+            --success: #689f38; --warning: #ffb142; --danger: #ffb6b9;
+            --unfinished-border: #689f38; --finished-border: #dcedc8;
+            --clock-bg: rgba(241, 248, 233, 0.9); --window-border: rgba(104, 159, 56, 0.6);
+        }
+
+        /* 🖼️ 自訂背景主題 */
+        body[data-theme="custom"] {
+            /* 加入這行來控制專屬的模糊程度！數字越小越清晰，預設是 14px */
+            --window-blur: blur(6px); 
+
+            --bg-color: #2b2b2b; 
+            --panel-bg: rgba(30, 30, 35, 0.45); 
+            --text-main: #f0f0f0; 
+            --text-muted: #aaaaaa;
+            --accent: #48dbfb; 
+            --accent-shadow: rgba(72, 219, 251, 0.4);
+            --success: #81c784; 
+            --warning: #ffb142; 
+            --danger: #ff5252;
+            --unfinished-border: #48dbfb; 
+            --finished-border: #444;
+            --clock-bg: rgba(15, 15, 20, 0.5); 
+            --window-border: rgba(72, 219, 251, 0.4); 
+            --window-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            background-size: cover !important; background-position: center !important; background-attachment: fixed !important; background-repeat: no-repeat !important;
+        }
+
+        /* 🍃 全域省電模式 (Eco Mode) 覆寫 */
+        body.eco-mode * { animation-play-state: paused !important; backdrop-filter: none !important; transition-duration: 0.1s !important; }
+        body.eco-mode { background-image: none !important; background-color: var(--bg-color); }
+        body.eco-mode .os-window, body.eco-mode #top-bar, body.eco-mode .bookmark-menu { background: var(--bg-color); box-shadow: 0 4px 10px rgba(0,0,0,0.1) !important; }
+
+        ::-webkit-scrollbar { display: none; }
+        * { -ms-overflow-style: none; scrollbar-width: none; box-sizing: border-box; margin: 0; padding: 0; font-family: 'Quicksand', 'Rounded Mplus 1c', sans-serif; }
+        
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; transition: background-color 0.4s, color 0.4s; touch-action: none; }
+        body.is-dragging * { user-select: none !important; }
+
+        .svg-icon { width: 26px; height: 26px; vertical-align: middle; display: block; margin: auto; max-width: 100%; max-height: 100%; }
+        .window-title .svg-icon { width: 22px; height: 22px; margin: 0 8px 0 0; flex-shrink:0; }
+        .dock-btn .svg-icon { width: 28px; height: 28px; }
+
+        /* ==========================================
+           🌟 2. 頂部工具列 & 伸縮邏輯
+           ========================================== */
+        #top-trigger { position: absolute; top: 0; left: 0; width: 100vw; height: 30px; z-index: 10000; display: none; cursor: pointer; }
+        #top-bar { height: 60px; background: var(--panel-bg); backdrop-filter: var(--window-blur); border-bottom: 1px solid var(--window-border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 10002; box-shadow: 0 4px 20px var(--accent-shadow); transition: height 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); user-select: none; }
+        body[data-autohide="true"] #top-bar { position: absolute; top: 0; left: 0; right: 0; transform: translateY(-100%); }
+        body[data-autohide="true"] #top-bar.peek { transform: translateY(0); }
+
+        .brand { font-size: 1.3rem; font-weight: 900; color: var(--accent); letter-spacing: 2px; transition: font-size 0.3s ease; cursor: default; display: flex; align-items: center; gap: 8px;}
+        .dock-icons { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; margin-bottom: -5px; transition: gap 0.3s ease; } 
+        .dock-btn { position: relative; background: var(--clock-bg); border: 1px solid transparent; color: var(--text-main); border-radius: 12px; width: 44px; height: 44px; flex-shrink: 0; cursor: pointer; transition: var(--btn-transition); display: flex; align-items: center; justify-content: center; padding: 11px;}
+        .dock-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-3px); box-shadow: 0 5px 15px var(--accent-shadow); }
+        .dock-btn.is-open { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 10px var(--accent-shadow), inset 0 0 5px var(--accent-shadow); }
+        .dock-btn.listening { animation: global-pulse 1.5s infinite; background: var(--clock-bg); border-color: var(--danger); color: var(--danger); box-shadow: 0 0 15px rgba(255,0,0,0.3), inset 0 0 10px rgba(255,0,0,0.1); }
+        @keyframes global-pulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+        body[data-ui-scale="small"] #top-bar { height: 45px; }
+        body[data-ui-scale="small"] .brand { font-size: 1rem; }
+        body[data-ui-scale="small"] .dock-btn { width: 34px; height: 34px; border-radius: 8px; padding: 8px; }
+        body[data-ui-scale="small"] .dock-icons { gap: 6px; }
+        body[data-ui-scale="small"] .os-window { --content-font-size: 14px; }
+        body[data-ui-scale="small"] .window-header { padding: 6px 12px; }
+        body[data-ui-scale="small"] .window-title { font-size: 0.95rem; }
+        body[data-ui-scale="small"] .window-content { padding: 10px; gap: 8px; }
+
+        /* ==========================================
+           🖥️ 3. 視窗系統
+           ========================================== */
+        #desktop { flex: 1; position: relative; overflow: hidden; }
+
+        .os-window {
+            position: absolute; background: var(--panel-bg); border: 1px solid var(--window-border); border-radius: var(--window-border-radius);
+            backdrop-filter: var(--window-blur); box-shadow: var(--window-shadow); display: flex; flex-direction: column;
+            min-width: 220px; min-height: 120px; opacity: 0; pointer-events: none; transform: scale(0.95); transition: opacity 0.2s, transform 0.2s;
+            --content-font-size: 16px;
+        }
+        .os-window.active { opacity: 1; pointer-events: auto; transform: scale(1); }
+
+        .window-header {
+            background: var(--clock-bg); padding: 10px 16px; cursor: grab; display: flex; justify-content: space-between; align-items: center;
+            border-top-left-radius: 15px; border-top-right-radius: 15px; border-bottom: 1px solid var(--window-border);
+            overflow: hidden; touch-action: none; user-select: none; transition: padding 0.3s ease;
+        }
+        .window-header:active { cursor: grabbing; }
+        
+        .window-title { font-weight: 800; color: var(--text-main); font-size: 1rem; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; display: flex; align-items: center;}
+        .header-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; margin-left: 8px; }
+        .btn-zoom { background: var(--panel-bg); border: 1px solid var(--accent); color: var(--text-main); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-weight: bold; font-size: 0.85rem; transition: var(--btn-transition); touch-action: manipulation; display: flex; align-items: center; justify-content: center; }
+        .btn-zoom:hover { background: var(--accent); color: #fff; }
+        .window-content { padding: 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; position: relative; touch-action: auto; transition: padding 0.3s ease; }
+        .resize-handle { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--accent) 50%); border-bottom-right-radius: 15px; z-index: 10; touch-action: none; opacity: 0.5; transition: opacity 0.2s; }
+        .os-window:hover .resize-handle { opacity: 1; }
+
+        /* 🔊 分貝計專屬樣式 */
+        .sonic-display { width: 140px; height: 140px; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--clock-bg); border: 8px solid var(--success); transition: border-color 0.3s; box-shadow: 0 5px 20px rgba(0,0,0,0.1); margin: 0 auto; }
+        .sonic-db { font-size: 3.5rem; font-weight: 900; color: var(--text-main); line-height: 1; }
+        .sonic-unit { font-size: 1rem; color: var(--text-muted); font-weight: bold; }
+        .sonic-status { font-size: 1.2rem; font-weight: 900; color: var(--success); transition: color 0.3s; text-align: center; }
+        .sonic-bar-bg { width: 100%; height: 15px; background: var(--clock-bg); border-radius: 10px; overflow: hidden; border: 1px solid var(--window-border); }
+        .sonic-bar { height: 100%; width: 0%; background: var(--success); transition: width 0.1s ease-out, background-color 0.3s; }
+        .sonic-settings { width: 100%; background: var(--panel-bg); padding: 12px; border-radius: 10px; border: 1px dashed var(--window-border); font-size: 0.85rem; display: flex; flex-direction: column; gap: 10px; }
+        .sonic-settings input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+        .sonic-counter-box { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--clock-bg); padding: 12px; border-radius: 10px; border: 1px solid var(--danger); box-shadow: inset 0 0 10px rgba(255,0,0,0.1); }
+        .sonic-btn-start { padding: 12px 20px; font-size: 1.1rem; border-radius: 12px; border: none; background: var(--accent); color: white; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px var(--accent-shadow); width: 100%; transition: var(--btn-transition); display: flex; align-items: center; justify-content: center; gap: 8px;}
+        .sonic-btn-start:hover { transform: translateY(-2px); box-shadow: 0 6px 15px var(--accent-shadow); }
+
+        /* ==========================================
+           🌧️ 4. 天氣特效層
+           ========================================== */
+        #weather-layer { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1; opacity: 0; background-color: rgba(0, 5, 20, 0.15); transition: opacity 1s ease;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cline x1='60' y1='0' x2='50' y2='30' stroke='rgba(255,255,255,0.4)' stroke-width='0.6' stroke-linecap='round'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Cline x1='30' y1='0' x2='25' y2='15' stroke='rgba(255,255,255,0.2)' stroke-width='0.4' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-size: 150px 150px, 70px 70px;
+        }
+        #weather-layer.raining { opacity: 1; animation: rain-fall 0.6s linear infinite; }
+        @keyframes rain-fall { 0% { background-position: 0 0, 0 0; } 100% { background-position: -50px 150px, -23px 70px; } }
+
+        /* ==========================================
+           🎯 5. UI 元件與排版優化
+           ========================================== */
+        .os-window .input-group { display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; overflow-x: auto; padding-bottom: 6px; flex-shrink: 0; touch-action: manipulation; }
+        .os-window input[type="text"], .os-window input[type="time"], .os-window select { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); font-size: 14px; outline: none; flex-shrink: 0; transition: border-color 0.2s;}
+        .os-window input[type="text"] { flex: 1; min-width: 100px; }
+        .os-window input[type="time"] { width: auto; }
+        .os-window select { min-width: 90px; cursor: pointer; }
+        .os-window input[type="text"]:focus, .os-window input[type="time"]:focus, .os-window select:focus { border-color: var(--accent); box-shadow: 0 0 5px var(--accent-shadow); }
+        .os-window .btn-add { padding: 8px 15px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: bold; cursor: pointer; border: none; flex-shrink: 0; white-space: nowrap; font-size: 14px; touch-action: manipulation; transition: var(--btn-transition); display: flex; align-items: center; gap: 5px;}
+        .os-window .btn-add:hover { transform: translateY(-1px); box-shadow: 0 4px 10px var(--accent-shadow); }
+        
+        #exam-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; padding-right: 5px; }
+        .exam-item { background: var(--panel-bg); padding: 12px; border-radius: 12px; border: 1px solid var(--window-border); border-left: 6px solid var(--unfinished-border); transition: background-color 0.5s ease, border-color 0.5s ease, transform 0.3s ease; }
+        .exam-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 800; font-size: var(--content-font-size); }
+        .exam-time { color: var(--accent); font-family: 'Poppins', sans-serif; margin-right: 8px; font-weight: bold;}
+        .progress-bg { width: 100%; height: 6px; background: var(--clock-bg); border-radius: 3px; overflow: hidden; }
+        .progress-bar { height: 100%; width: 100%; background: var(--text-muted); }
+        .progress-active { background: var(--success); }
+        .btn-delete { background: transparent; color: var(--danger); border: 1px solid var(--danger); border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; touch-action: manipulation; transition: var(--btn-transition);}
+        .btn-delete:hover { background: var(--danger); color: #fff; }
+
+        .exam-finished { background-color: var(--panel-bg) !important; border: 2px solid var(--finished-border) !important; border-left: 6px solid #ff003c !important; position: relative; overflow: hidden; background-image: linear-gradient(0deg, transparent 0%, transparent 20%, rgba(57, 255, 20, 0.6) 20%, rgba(57, 255, 20, 0.6) 21%, transparent 21%, transparent 25%, rgba(255, 0, 255, 0.6) 25%, rgba(255, 0, 255, 0.6) 26.5%, transparent 26.5%, transparent 28%, rgba(0, 255, 255, 0.6) 28%, rgba(0, 255, 255, 0.6) 29%, transparent 29%, transparent 60%, rgba(57, 255, 20, 0.6) 60%, rgba(57, 255, 20, 0.6) 60.5%, transparent 60.5%, transparent 63%, rgba(255, 0, 60, 0.6) 63%, rgba(255, 0, 60, 0.6) 64%, transparent 64%, transparent 68%, rgba(255, 0, 255, 0.6) 68%, rgba(255, 0, 255, 0.6) 69.5%, transparent 69.5%, transparent 85%, rgba(0, 255, 255, 0.6) 85%, rgba(0, 255, 255, 0.6) 86%, transparent 86%, transparent 100%) !important; background-size: 100% 100% !important; animation: screen-flicker-light 0.4s 1 forwards !important; }
+        .exam-finished .exam-header > span, .exam-finished .exam-time { color: var(--text-main) !important; text-shadow: -1px 0 0 rgba(0,229,255,0.5), 1px 0 0 rgba(255,0,60,0.5) !important; position: relative; z-index: 2; }
+        .exam-finished .progress-bg { display: none !important; }
+        .exam-finished .btn-delete { background: transparent !important; border: 2px solid rgba(255, 0, 60, 0.5) !important; color: #ff003c !important; position: relative; z-index: 2; }
+        .exam-finished .btn-delete:hover { background: #ff003c !important; color: #fff !important; }
+        .exam-finished::before { content: 'NO SIGNAL'; position: absolute; bottom: 8px; right: 45px; font-size: 0.65rem; color: #ff003c; background: var(--panel-bg); padding: 2px 6px; font-family: 'Poppins', monospace; border: 1px solid rgba(255, 0, 60, 0.5); border-radius: 4px; z-index: 2; }
+        @keyframes screen-flicker-light { 0% { transform: translateY(0); filter: brightness(1); } 20% { transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 4px 10px rgba(255,0,60,0.2); } 40% { transform: translateY(2px); } 100% { transform: translateY(0); filter: none; } }
+        
+        #win-clock .window-content { padding: 0; display: flex; align-items: stretch; justify-content: stretch; overflow: hidden; }
+        
+        /* ⚠️ 更新：滿版與對齊修正 */
+        #clock { font-weight: 900; text-align: center; color: var(--accent); font-family: 'Poppins', sans-serif; letter-spacing: 2px; background: transparent; display: flex; justify-content: center; align-items: baseline; flex: 1; height: 100%; width: 100%; margin: 0; line-height: 1; overflow: hidden; white-space: nowrap; padding: 10px; box-sizing: border-box; }
+        
+        #win-avatar { background: var(--clock-bg); border: 2px dashed var(--window-border); overflow: hidden; }
+        .avatar-box { flex: 1; display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; position: relative; cursor: grab; touch-action: none; }
+        .avatar-box:active { cursor: grabbing; }
+        .avatar-box img { width: 100%; height: 100%; object-fit: contain; padding: 10px; transition: opacity 0.5s ease; pointer-events: none;}
+        .avatar-fallback { font-size: 5rem; display: none; user-select: none; pointer-events: none;}
+
+        .os-window textarea { flex: 1; width: 100%; height: 100%; resize: none; background: var(--panel-bg); border: 1px solid var(--window-border); border-radius: 12px; color: var(--text-main); padding: 12px; outline: none; font-size: var(--content-font-size); transition: border-color 0.2s;}
+        .os-window textarea:focus { border-color: var(--accent); box-shadow: 0 0 5px var(--accent-shadow);}
+        
+        .calc-screen { width: 100%; background: var(--clock-bg); border: 1px solid var(--window-border); border-radius: 10px; padding: 10px; text-align: right; font-size: 1.5rem; font-family: 'JetBrains Mono', monospace; min-height: 50px; margin-bottom: 8px; color: var(--text-main); overflow: hidden; transition: 0.3s; }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .calc-btn { padding: 12px 5px; background: var(--panel-bg); border: 1px solid var(--window-border); border-radius: 8px; font-weight: bold; cursor: pointer; color: var(--text-main); font-size: 1.1rem; transition: var(--btn-transition); display: flex; align-items: center; justify-content: center;}
+        .calc-btn:hover { border-color: var(--accent); background: var(--clock-bg); transform: translateY(-2px); box-shadow: 0 4px 8px var(--accent-shadow);} 
+
+        .playlist-item { transition: 0.2s; border: 1px solid transparent; }
+        .playlist-item:hover { background: var(--clock-bg) !important; border-color: var(--window-border); }
+
+        /* ==========================================
+           ⚙️ 6. 設定控制中心
+           ========================================== */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); backdrop-filter: var(--window-blur); z-index: 99999; justify-content: center; align-items: center; }
+        .modal-content { background: var(--panel-bg); width: 450px; max-width: 90%; border-radius: 20px; padding: 25px; border: 1px solid var(--window-border); box-shadow: var(--window-shadow); display: flex; flex-direction: column; }
+        
+        .tabs-container { display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid var(--window-border); padding-bottom: 10px; }
+        .tab-btn { background: transparent; border: none; color: var(--text-muted); font-weight: bold; font-size: 1rem; cursor: pointer; padding: 8px 15px; border-radius: 8px; transition: 0.3s; flex: 1; text-align: center; }
+        .tab-btn.active { color: var(--accent); background: var(--clock-bg); }
+        
+        /* ⚠️ 更新：加入 max-height 與捲軸防止超出邊界 */
+        .tab-pane { display: none; flex-direction: column; gap: 10px; min-height: 250px; max-height: 60vh; overflow-y: auto; padding-right: 5px; }
+        .tab-pane.active { display: flex; }
+
+        .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 5px; border-bottom: 1px dashed var(--window-border); font-weight: bold; color: var(--text-main); }
+        .period-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: bold; }
+        .btn-modal { padding: 10px 20px; border-radius: 10px; font-weight: bold; cursor: pointer; border: 1px solid transparent; transition: var(--btn-transition); display: flex; align-items: center; justify-content: center; gap: 6px;}
+        .btn-modal:hover { transform: translateY(-2px); box-shadow: 0 4px 12px var(--accent-shadow); }
+
+        .switch { position: relative; display: inline-block; width: 46px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--text-muted); transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--success); }
+        input:checked + .slider:before { transform: translateX(22px); }
+        
+        /* ==========================================
+           🖌️ 7. 畫筆教學模式層與工具列
+           ========================================== */
+        #drawing-canvas { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90000; cursor: crosshair; }
+        body.drawing-mode #drawing-canvas { pointer-events: auto; background: rgba(255, 255, 255, 0.05); }
+        #drawing-toolbar { position: fixed; bottom: -150px; left: 50%; transform: translateX(-50%); background: var(--panel-bg); border: 1px solid var(--window-border); border-radius: 16px; padding: 8px 16px; display: flex; gap: 12px; z-index: 90001; box-shadow: var(--window-shadow); backdrop-filter: var(--window-blur); align-items: center; transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        body.drawing-mode #drawing-toolbar { bottom: 20px; }
+        .toolbar-group { display: flex; align-items: center; gap: 8px; border-right: 1px solid var(--window-border); padding-right: 12px; }
+        .toolbar-group:last-child { border-right: none; padding-right: 0; }
+        .tool-btn { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px; cursor: pointer; transition: var(--btn-transition); display: flex; align-items: center; justify-content: center; color: var(--text-main); }
+        .tool-btn:hover { background: var(--clock-bg); transform: translateY(-2px); }
+        .tool-btn.active { background: var(--accent); border-color: var(--accent); color: white; box-shadow: 0 4px 10px var(--accent-shadow); }
+        .color-btn { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .color-btn:hover { transform: scale(1.2); }
+        .color-btn.active { border-color: var(--text-main); transform: scale(1.2); }
+        #brush-slider { width: 80px; cursor: pointer; accent-color: var(--accent); }
+
+        /* ==========================================
+           🌍 8. 書籤選單樣式
+           ========================================== */
+        .bookmark-menu { position: absolute; top: 70px; background: var(--panel-bg); border: 1px solid var(--window-border); border-radius: 12px; padding: 10px; display: none; flex-direction: column; gap: 5px; box-shadow: var(--window-shadow); backdrop-filter: var(--window-blur); z-index: 10005; min-width: 200px; transform: translateY(-10px); opacity: 0; transition: 0.3s ease; }
+        .bookmark-menu.active { display: flex; transform: translateY(0); opacity: 1; }
+        .bookmark-item { padding: 10px 15px; border-radius: 8px; cursor: pointer; color: var(--text-main); font-weight: bold; transition: var(--btn-transition); display: flex; align-items: center; gap: 10px; font-size: 0.95rem; border: 1px solid transparent; }
+        .bookmark-item:hover { background: var(--clock-bg); border-color: var(--window-border); color: var(--accent); transform: translateX(4px); }
+
+        /* ==========================================
+           ☄️ 隱藏版：流星群 (自訂頻率 JS 控制版)
+           ========================================== */
+        .shooting-star { position: fixed; left: 110%; transform-origin: left center; background: linear-gradient(to left, #fff 0%, rgba(116, 185, 255, 0.6) 40%, transparent 100%); height: 2px; border-radius: 50px; filter: drop-shadow(0 0 6px rgba(116, 185, 255, 0.8)); z-index: 99999; pointer-events: none; opacity: 0; }
+        .star-1 { top: -5%; }
+        .star-2 { top: -15%; animation-delay: 0.8s; }
+        .star-3 { top: 5%; left: 100%; animation-delay: 1.5s; }
+        .shooting-star::before { content: ''; position: absolute; right: -2px; top: 50%; transform: translateY(-50%); width: 16px; height: 4px; background: #fff; border-radius: 50%; box-shadow: 0 0 10px 4px rgba(255, 255, 255, 1), 0 0 20px 8px rgba(116, 185, 255, 0.8); }
+        .shooting-star.active { animation: meteor-flight 6s linear forwards; }
+        @keyframes meteor-flight { 0% { transform: rotate(155deg) translateX(0) translateY(0); width: 0px; opacity: 0; } 5% { opacity: 1; width: 150px; } 25% { transform: rotate(155deg) translateX(120vw) translateY(8vh); width: 700px; opacity: 1; } 40% { width: 700px; opacity: 0.9; } 50% { transform: rotate(155deg) translateX(250vw) translateY(0); width: 100px; opacity: 0; } 100% { transform: rotate(155deg) translateX(250vw) translateY(0); width: 0px; opacity: 0; } }
+        /* V3.2 教學畫布、書籤及語音控制 */
+        #desktop { isolation: isolate; min-height: 0; }
+        #top-bar { flex-shrink: 0; }
+        .brand { flex-shrink: 0; }
+        .dock-icons { min-width: 0; touch-action: pan-x; }
+        #drawing-canvas, #drawing-preview { position:absolute; inset:0; width:100%; height:100%; visibility:hidden; pointer-events:none; touch-action:none; }
+        #drawing-canvas { z-index:90000; background:transparent; }
+        #drawing-preview { z-index:90001; opacity:.4; }
+        body.drawing-mode #drawing-canvas, body.drawing-mode #drawing-preview { visibility:visible; }
+        body.drawing-mode #drawing-canvas { pointer-events:auto; background:transparent; }
+        #drawing-toolbar { visibility:hidden; pointer-events:none; width:max-content; max-width:calc(100vw - 20px); flex-wrap:wrap; justify-content:center; gap:8px; padding:8px 12px; }
+        body.drawing-mode #drawing-toolbar { visibility:visible; pointer-events:auto; }
+        #drawing-toolbar .toolbar-group { gap:6px; padding-right:8px; }
+        #drawing-toolbar .tool-btn { min-width:34px; min-height:34px; }
+        #drawing-toolbar .tool-btn .svg-icon { width:23px; height:23px; }
+        #drawing-bg { color:var(--text-main); background:var(--clock-bg); border:1px solid var(--window-border); border-radius:8px; padding:7px; font-size:14px; max-width:125px; }
+        #drawing-bg option { color:#222; background:#fff; }
+        #drawing-toolbar .color-btn { outline:1px solid #8888; }
+        .bookmark-menu { position:fixed; top:auto; left:auto; width:230px; max-width:calc(100vw - 16px); min-width:0; max-height:65vh; overflow-y:auto; touch-action:pan-y; }
+        .bookmark-item { width:100%; text-align:left; background:transparent; font-family:inherit; justify-content:flex-start; }
+        .bookmark-item .svg-icon { margin:0; flex:0 0 20px; }
+        .bookmark-item span { flex:1; min-width:0; }
+
+
+
+        @media(max-width:600px) { .brand { font-size:.85rem; letter-spacing:0; } #top-bar { padding:0 8px; } #drawing-toolbar { bottom:-250px; } body.drawing-mode #drawing-toolbar { bottom:8px; } }
+
+        /* V3.3 分層教學畫布 */
+        #drawing-bg-layer,#drawing-images,#drawing-guides,#drawing-laser {position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none;overflow:hidden;}
+        body.drawing-mode #drawing-bg-layer,body.drawing-mode #drawing-images,body.drawing-mode #drawing-guides,body.drawing-mode #drawing-laser {visibility:visible;}
+        #drawing-bg-layer {z-index:89990;} #drawing-images {z-index:89991;} #drawing-guides {z-index:89992;} #drawing-laser {z-index:90002;}
+        #drawing-bg-layer[data-bg=white]{background:#fff;} #drawing-bg-layer[data-bg=paper]{background:#f3eddb;} #drawing-bg-layer[data-bg=dark]{background:#20242d;} #drawing-bg-layer[data-bg=green]{background:#234c40;}
+        #drawing-guides {--guide-size:32px;--guide-color:rgba(204,222,249,.30);--guide-shadow:rgba(10,20,40,.18);}
+        #drawing-guides[data-bg=paper],#drawing-guides[data-bg=white]{--guide-color:rgba(44,81,130,.30);--guide-shadow:rgba(255,255,255,.32);}
+        #drawing-guides[data-guide=grid]{background-image:linear-gradient(to bottom,var(--guide-color) 1px,var(--guide-shadow) 1px 2px,transparent 2px),linear-gradient(to right,var(--guide-color) 1px,var(--guide-shadow) 1px 2px,transparent 2px);background-size:var(--guide-size) var(--guide-size);}
+        #drawing-guides[data-guide=lines]{background-image:linear-gradient(to bottom,var(--guide-color) 1px,var(--guide-shadow) 1px 2px,transparent 2px);background-size:100% var(--guide-size);}
+        #drawing-images img{position:absolute;object-fit:fill;pointer-events:none;user-select:none;outline:2px solid transparent;}
+        #drawing-images img.selected{outline:3px dashed #48dbfb;outline-offset:2px;}
+        #drawing-eraser-cursor{position:absolute;z-index:90003;pointer-events:none;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 0 0 1px #101019, inset 0 0 0 1px #101019;background:rgba(255,255,255,.10);border-radius:50%;}
+        #drawing-eraser-cursor[hidden],body:not(.drawing-mode) #drawing-eraser-cursor{display:none;}
+        body.drawing-mode #drawing-canvas[data-tool=eraser],body.drawing-mode #drawing-canvas[data-tool=laser]{cursor:none;} body.drawing-mode #drawing-canvas[data-tool=image]{cursor:move;}
+        #drawing-toolbar{z-index:90010;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:max-content;max-width:calc(100vw - 16px);max-height:48vh;overflow:auto;touch-action:pan-y;}
+        .drawing-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;}
+        #drawing-toolbar .toolbar-group{flex-wrap:wrap;gap:5px;}
+        #drawing-toolbar select,#drawing-toolbar .board-action{background:var(--clock-bg);color:var(--text-main);border:1px solid var(--window-border);border-radius:8px;padding:7px;font-size:13px;cursor:pointer;white-space:nowrap;}
+        #drawing-toolbar select option{color:#222;background:white;} #drawing-toolbar button:disabled,#drawing-toolbar input:disabled{opacity:.4;cursor:default;}
+        #drawing-toolbar label,#drawing-toolbar output,#drawing-page-total{font-size:12px;white-space:nowrap;} #brush-value{min-width:44px;text-align:center;font-variant-numeric:tabular-nums;}
+        #drawing-toolbar input[type=range]{accent-color:var(--accent);touch-action:manipulation;} #drawing-image-controls[hidden]{display:none;} #drawing-image-controls{justify-content:center;border-top:1px solid var(--window-border);padding-top:5px;}
+        #drawing-toolbar .board-action:hover{border-color:var(--accent);} #drawing-toolbar .board-action.active{background:var(--accent);color:white;}
+        @media(max-width:650px){#drawing-toolbar{padding:6px;gap:4px;} .drawing-row{gap:4px;} #drawing-toolbar .toolbar-group{padding-right:4px;} #drawing-toolbar .board-action,#drawing-toolbar select{padding:5px;} #drawing-toolbar .tool-btn{min-width:30px;min-height:30px;}}
+        /* V3.4 自訂色彩與清楚的線距控制 */
+        #drawing-toolbar .custom-ink{display:inline-flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid var(--window-border);border-radius:8px;cursor:pointer;touch-action:manipulation;}
+        #drawing-toolbar .custom-ink.active{outline:2px solid var(--accent);}
+        #drawing-custom-color{width:27px;height:27px;padding:2px;border:0;border-radius:50%;background:conic-gradient(#ff3c56,#ffdd38,#35db72,#32c9ff,#9861ff,#ff3c56);cursor:pointer;touch-action:manipulation;}
+        #drawing-custom-color::-webkit-color-swatch-wrapper{padding:3px;} #drawing-custom-color::-webkit-color-swatch{border:1px solid #fff8;border-radius:50%;}
+        #drawing-custom-color::-moz-color-swatch{border:1px solid #fff8;border-radius:50%;}
+        #drawing-toolbar #drawing-spacing{min-width:78px;touch-action:manipulation;}
+        #drawing-toolbar .line-spacing-label{margin-left:3px;}
+        [data-board-role="drawing-canvas"], [data-board-role="drawing-preview"] { position:absolute; inset:0; width:100%; height:100%; visibility:hidden; pointer-events:none; touch-action:none; }
+        [data-board-role="drawing-canvas"] { z-index:90000; background:transparent; }
+        [data-board-role="drawing-preview"] { z-index:90001; opacity:.4; }
+        body.drawing-mode [data-board-role="drawing-canvas"], body.drawing-mode [data-board-role="drawing-preview"] { visibility:visible; }
+        body.drawing-mode [data-board-role="drawing-canvas"] { pointer-events:auto; background:transparent; }
+        [data-board-role="drawing-toolbar"] { visibility:hidden; pointer-events:none; width:max-content; max-width:calc(100vw - 20px); flex-wrap:wrap; justify-content:center; gap:8px; padding:8px 12px; }
+        body.drawing-mode [data-board-role="drawing-toolbar"] { visibility:visible; pointer-events:auto; }
+        [data-board-role="drawing-toolbar"] .toolbar-group { gap:6px; padding-right:8px; }
+        [data-board-role="drawing-toolbar"] .tool-btn { min-width:34px; min-height:34px; }
+        [data-board-role="drawing-toolbar"] .tool-btn .svg-icon { width:23px; height:23px; }
+        [data-board-role="drawing-bg"] { color:var(--text-main); background:var(--clock-bg); border:1px solid var(--window-border); border-radius:8px; padding:7px; font-size:14px; max-width:125px; }
+        [data-board-role="drawing-bg"] option { color:#222; background:#fff; }
+        [data-board-role="drawing-toolbar"] .color-btn { outline:1px solid #8888; }
+        .bookmark-menu { position:fixed; top:auto; left:auto; width:230px; max-width:calc(100vw - 16px); min-width:0; max-height:65vh; overflow-y:auto; touch-action:pan-y; }
+        .bookmark-item { width:100%; text-align:left; background:transparent; font-family:inherit; justify-content:flex-start; }
+        .bookmark-item .svg-icon { margin:0; flex:0 0 20px; }
+        .bookmark-item span { flex:1; min-width:0; }
+
+
+
+        @media(max-width:600px) { .brand { font-size:.85rem; letter-spacing:0; } #top-bar { padding:0 8px; } [data-board-role="drawing-toolbar"] { bottom:-250px; } body.drawing-mode [data-board-role="drawing-toolbar"] { bottom:8px; } }
+
+        /* V3.3 分層教學畫布 */
+        [data-board-role="drawing-bg-layer"],[data-board-role="drawing-images"],[data-board-role="drawing-guides"],[data-board-role="drawing-laser"] {position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none;overflow:hidden;}
+        body.drawing-mode [data-board-role="drawing-bg-layer"],body.drawing-mode [data-board-role="drawing-images"],body.drawing-mode [data-board-role="drawing-guides"],body.drawing-mode [data-board-role="drawing-laser"] {visibility:visible;}
+        [data-board-role="drawing-bg-layer"] {z-index:89990;} [data-board-role="drawing-images"] {z-index:89991;} [data-board-role="drawing-guides"] {z-index:89992;} [data-board-role="drawing-laser"] {z-index:90002;}
+        [data-board-role="drawing-bg-layer"][data-bg=white]{background:#fff;} [data-board-role="drawing-bg-layer"][data-bg=paper]{background:#f3eddb;} [data-board-role="drawing-bg-layer"][data-bg=dark]{background:#20242d;} [data-board-role="drawing-bg-layer"][data-bg=green]{background:#234c40;}
+        [data-board-role="drawing-guides"] {--guide-size:32px;--guide-color:rgba(204,222,249,.30);--guide-shadow:rgba(10,20,40,.18);}
+        [data-board-role="drawing-guides"][data-bg=paper],[data-board-role="drawing-guides"][data-bg=white]{--guide-color:rgba(44,81,130,.30);--guide-shadow:rgba(255,255,255,.32);}
+        [data-board-role="drawing-guides"][data-guide=grid]{background-image:linear-gradient(to bottom,var(--guide-color) 1px,var(--guide-shadow) 1px 2px,transparent 2px),linear-gradient(to right,var(--guide-color) 1px,var(--guide-shadow) 1px 2px,transparent 2px);background-size:var(--guide-size) var(--guide-size);}
+        [data-board-role="drawing-guides"][data-guide=lines]{background-image:linear-gradient(to bottom,var(--guide-color) 1px,var(--guide-shadow) 1px 2px,transparent 2px);background-size:100% var(--guide-size);}
+        [data-board-role="drawing-images"] img{position:absolute;object-fit:fill;pointer-events:none;user-select:none;outline:2px solid transparent;}
+        [data-board-role="drawing-images"] img.selected{outline:3px dashed #48dbfb;outline-offset:2px;}
+        [data-board-role="drawing-eraser-cursor"]{position:absolute;z-index:90003;pointer-events:none;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 0 0 1px #101019, inset 0 0 0 1px #101019;background:rgba(255,255,255,.10);border-radius:50%;}
+        [data-board-role="drawing-eraser-cursor"][hidden],body:not(.drawing-mode) [data-board-role="drawing-eraser-cursor"]{display:none;}
+        body.drawing-mode [data-board-role="drawing-canvas"][data-tool=eraser],body.drawing-mode [data-board-role="drawing-canvas"][data-tool=laser]{cursor:none;} body.drawing-mode [data-board-role="drawing-canvas"][data-tool=image]{cursor:move;}
+        [data-board-role="drawing-toolbar"]{z-index:90010;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:max-content;max-width:calc(100vw - 16px);max-height:48vh;overflow:auto;touch-action:pan-y;}
+        .drawing-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;}
+        [data-board-role="drawing-toolbar"] .toolbar-group{flex-wrap:wrap;gap:5px;}
+        [data-board-role="drawing-toolbar"] select,[data-board-role="drawing-toolbar"] .board-action{background:var(--clock-bg);color:var(--text-main);border:1px solid var(--window-border);border-radius:8px;padding:7px;font-size:13px;cursor:pointer;white-space:nowrap;}
+        [data-board-role="drawing-toolbar"] select option{color:#222;background:white;} [data-board-role="drawing-toolbar"] button:disabled,[data-board-role="drawing-toolbar"] input:disabled{opacity:.4;cursor:default;}
+        [data-board-role="drawing-toolbar"] label,[data-board-role="drawing-toolbar"] output,[data-board-role="drawing-page-total"]{font-size:12px;white-space:nowrap;} [data-board-role="brush-value"]{min-width:44px;text-align:center;font-variant-numeric:tabular-nums;}
+        [data-board-role="drawing-toolbar"] input[type=range]{accent-color:var(--accent);touch-action:manipulation;} [data-board-role="drawing-image-controls"][hidden]{display:none;} [data-board-role="drawing-image-controls"]{justify-content:center;border-top:1px solid var(--window-border);padding-top:5px;}
+        [data-board-role="drawing-toolbar"] .board-action:hover{border-color:var(--accent);} [data-board-role="drawing-toolbar"] .board-action.active{background:var(--accent);color:white;}
+        @media(max-width:650px){[data-board-role="drawing-toolbar"]{padding:6px;gap:4px;} .drawing-row{gap:4px;} [data-board-role="drawing-toolbar"] .toolbar-group{padding-right:4px;} [data-board-role="drawing-toolbar"] .board-action,[data-board-role="drawing-toolbar"] select{padding:5px;} [data-board-role="drawing-toolbar"] .tool-btn{min-width:30px;min-height:30px;}}
+        /* V3.4 自訂色彩與清楚的線距控制 */
+        [data-board-role="drawing-toolbar"] .custom-ink{display:inline-flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid var(--window-border);border-radius:8px;cursor:pointer;touch-action:manipulation;}
+        [data-board-role="drawing-toolbar"] .custom-ink.active{outline:2px solid var(--accent);}
+        [data-board-role="drawing-custom-color"]{width:27px;height:27px;padding:2px;border:0;border-radius:50%;background:conic-gradient(#ff3c56,#ffdd38,#35db72,#32c9ff,#9861ff,#ff3c56);cursor:pointer;touch-action:manipulation;}
+        [data-board-role="drawing-custom-color"]::-webkit-color-swatch-wrapper{padding:3px;} [data-board-role="drawing-custom-color"]::-webkit-color-swatch{border:1px solid #fff8;border-radius:50%;}
+        [data-board-role="drawing-custom-color"]::-moz-color-swatch{border:1px solid #fff8;border-radius:50%;}
+        [data-board-role="drawing-toolbar"] [data-board-role="drawing-spacing"]{min-width:78px;touch-action:manipulation;}
+        [data-board-role="drawing-toolbar"] .line-spacing-label{margin-left:3px;}
+        /* V3.5 independent student workspaces */
+        #board-mode-bar {display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:90025;align-items:center;gap:5px;max-width:calc(100% - 12px);padding:5px 8px;border:1px solid var(--window-border);border-radius:12px;background:var(--panel-bg);box-shadow:var(--window-shadow);color:var(--text-main);white-space:nowrap;font-size:13px;touch-action:manipulation;}
+        body.drawing-mode #board-mode-bar{display:flex;}
+        #board-mode-bar button{border:1px solid var(--window-border);border-radius:7px;background:var(--clock-bg);color:var(--text-main);padding:7px 10px;font-weight:bold;cursor:pointer;touch-action:manipulation;}
+        #board-mode-bar button.active{background:var(--accent);color:#fff;}
+        #board-mode-bar .mode-caption{padding:0 4px;font-weight:bold;}
+        #split-board-root {position:absolute;inset:58px 5px 5px;z-index:90020;pointer-events:none;display:none;}
+        body.drawing-mode.split-board-mode #split-board-root{display:block;pointer-events:auto;}
+        body.split-board-mode #drawing-bg-layer,body.split-board-mode #drawing-images,body.split-board-mode #drawing-guides,body.split-board-mode #drawing-canvas,body.split-board-mode #drawing-preview,body.split-board-mode #drawing-laser,body.split-board-mode #drawing-eraser-cursor,body.split-board-mode #drawing-toolbar{visibility:hidden!important;pointer-events:none!important;}
+        .split-workspace{height:100%;width:100%;display:grid;gap:7px;grid-template-rows:minmax(0,1fr);}
+        .split-workspace[hidden]{display:none!important;}
+        .split-workspace[data-layout="2"]{grid-template-columns:repeat(2,minmax(0,1fr));}
+        .split-workspace[data-layout="3"]{grid-template-columns:repeat(3,minmax(0,1fr));}
+        .split-workspace[data-layout="4"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));}
+        .student-board{position:relative;isolation:isolate;min-width:0;min-height:0;display:flex;flex-direction:column;border:2px solid var(--student-color);border-radius:12px;overflow:hidden;}
+        .student-board-header{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 9px;background:var(--panel-bg);color:var(--text-main);font-weight:800;font-size:13px;flex:none;touch-action:manipulation;}
+        .student-board-header span{color:var(--student-color);text-shadow:0 0 1px #333;}
+        .student-board-header button{color:var(--text-main);background:var(--clock-bg);border:1px solid var(--window-border);border-radius:6px;padding:5px 8px;cursor:pointer;touch-action:manipulation;}
+        .student-surface{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate;touch-action:none;}
+        .student-surface canvas,.student-surface [data-board-role]{position:absolute;inset:0;width:100%;height:100%;}
+        .student-surface [data-board-role="drawing-canvas"]{cursor:crosshair;touch-action:none;}
+        .student-surface [data-board-role="drawing-preview"]{pointer-events:none;}
+        .student-board [data-board-role="drawing-toolbar"]{position:relative;inset:auto;transform:none;width:100%;max-width:none;max-height:none;flex:none;box-shadow:none;border:0;border-top:1px solid var(--window-border);border-radius:0;background:var(--panel-bg);padding:5px;gap:4px;overflow:visible;z-index:2;}
+        .student-board .drawing-row{gap:4px;}
+        .student-board .toolbar-group{border:0;padding:0;gap:4px;}
+        .student-board [data-board-role="drawing-toolbar"] .tool-btn{min-width:30px;min-height:30px;padding:4px;touch-action:manipulation;}
+        .student-board [data-board-role="drawing-toolbar"] .tool-btn .svg-icon{width:20px;height:20px;}
+        .student-board .color-btn{width:23px;height:23px;touch-action:manipulation;}
+        .student-board [data-board-role="brush-slider"]{width:64px;}
+        .student-board .custom-ink span{display:none;}
+        .student-board .student-options{position:absolute;z-index:10;left:4px;right:4px;top:38px;background:var(--panel-bg);border:1px solid var(--window-border);border-radius:10px;padding:8px;box-shadow:var(--window-shadow);max-height:calc(100% - 90px);overflow:auto;touch-action:pan-y;}
+        .student-board .student-options[hidden]{display:none!important;}
+        .student-options .drawing-row{justify-content:flex-start;gap:7px;}
+        .student-options select,.student-options button{background:var(--clock-bg);color:var(--text-main);border:1px solid var(--window-border);border-radius:7px;padding:6px;font-size:12px;touch-action:manipulation;}
+        .student-options select option{background:#fff;color:#222;}
+        .student-options label,.student-options span{font-size:12px;color:var(--text-main);}
+        .student-options button:disabled,.student-options input:disabled{opacity:.4;}
+        .student-options .toolbar-group{flex-wrap:wrap;}
+        .student-board [data-board-role="drawing-image-controls"]{position:absolute;bottom:100%;left:0;right:0;gap:4px;padding:5px;background:var(--panel-bg);border-top:1px solid var(--window-border);}
+        .student-board [data-board-role="drawing-image-controls"] input[type=range]{width:75px;}
+        .board-eraser-ring{position:absolute;z-index:90003;pointer-events:none;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 0 0 1px #101019,inset 0 0 0 1px #101019;background:rgba(255,255,255,.10);border-radius:50%;}
+        .board-eraser-ring[hidden],body:not(.drawing-mode) .board-eraser-ring{display:none!important;}
+        body.split-board-mode #desktop > .board-eraser-ring{display:none!important;}
+        @media(max-width:700px){#board-mode-bar .mode-caption{display:none;}#board-mode-bar button{padding:6px 7px;font-size:12px;}.student-board .color-btn{width:18px;height:18px;}.student-board [data-board-role="drawing-toolbar"] .tool-btn{min-width:26px;min-height:26px;}.student-board [data-board-role="drawing-toolbar"] .tool-btn .svg-icon{width:17px;height:17px;}}
+
+
+        /* V3.6: voice help lives in settings; microphone is a direct toggle. */
+        .tabs-container { flex-wrap:wrap; gap:6px; }
+        .tabs-container .tab-btn { flex:1 1 82px; padding:8px 5px; font-size:.9rem; white-space:nowrap; }
+        #tab-voice { touch-action:pan-y; overscroll-behavior:contain; min-height:0; }
+        #tab-voice p { font-size:.85rem; line-height:1.55; }
+        #tab-voice .voice-status { background:var(--clock-bg); border-radius:9px; padding:10px; overflow-wrap:anywhere; display:grid; gap:6px; }
+        #tab-voice .voice-examples { display:grid; gap:5px; font-size:.85rem; line-height:1.5; }
+        #tab-voice .voice-examples span { background:var(--clock-bg); padding:6px 9px; border-radius:6px; }
+        #voice-listen-btn { width:100%; border:0; border-radius:9px; padding:10px; background:var(--accent); color:white; font-weight:bold; cursor:pointer; }
+        #voice-listen-btn:disabled { opacity:.55; cursor:default; }
+        #btn-global-mic[data-voice-state="starting"], #btn-global-mic[data-voice-state="stopping"] { border-color:var(--warning); }
+        #voice-notice { position:fixed; top:70px; left:50%; transform:translateX(-50%); max-width:calc(100vw - 24px); z-index:10004; border:1px solid var(--window-border); background:var(--panel-bg); color:var(--text-main); border-radius:9px; padding:8px 13px; font-size:.85rem; box-shadow:var(--window-shadow); pointer-events:none; }
+        #voice-notice[hidden] { display:none; }
+        body[data-ui-scale="small"] #voice-notice { top:52px; }
+        body[data-autohide="true"] #voice-notice { top:12px; }
+        .modal-content { max-height:calc(100dvh - 24px); overflow-y:auto; }
+        @media(max-width:480px) { .tabs-container .tab-btn { flex-basis:40%; } .modal-content { padding:16px; } }
+
+        /* V3.7 compact controls and infinite coordinate board */
+        #board-layout-select{display:none;align-self:center;flex:none;max-width:74px;height:34px;border:1px solid var(--window-border);border-radius:8px;background:var(--clock-bg);color:var(--text-main);font-size:12px;font-weight:700;padding:0 4px;cursor:pointer;}
+        body.drawing-mode #board-layout-select{display:block;}
+        #board-layout-select option{color:#222;background:white;}
+        #split-board-root{inset:3px;}
+        .split-workspace{gap:4px;}
+        .student-board{border-width:1px;border-radius:8px;}
+        .student-board-header{position:absolute;top:5px;left:7px;padding:3px 7px;z-index:5;border-radius:6px;background:var(--panel-bg);pointer-events:none;font-size:12px;}
+        .student-board-header button{display:none;}
+        .student-surface{position:absolute;inset:0;}
+        #drawing-toolbar, .student-board [data-board-role="drawing-toolbar"]{width:max-content;max-width:calc(100% - 14px);padding:4px 6px;border-radius:10px;gap:0;overflow:visible;box-shadow:0 3px 14px var(--accent-shadow);touch-action:manipulation;}
+        #drawing-toolbar{max-width:calc(100vw - 14px);bottom:-160px;transition:none;}
+        body.drawing-mode #drawing-toolbar{bottom:7px;}
+        .student-board [data-board-role="drawing-toolbar"]{position:absolute;z-index:6;inset:auto auto 5px 50%;transform:translateX(-50%);border:1px solid var(--window-border);}
+        #drawing-toolbar .drawing-row,.student-board .drawing-row{gap:3px;}
+        #drawing-toolbar .toolbar-group,.student-board .toolbar-group{gap:3px;padding-right:4px;}
+        #drawing-toolbar .tool-btn,.student-board [data-board-role="drawing-toolbar"] .tool-btn{min-width:30px;min-height:30px;padding:3px;border-radius:6px;touch-action:manipulation;}
+        #drawing-toolbar .tool-btn .svg-icon,.student-board [data-board-role="drawing-toolbar"] .tool-btn .svg-icon{width:20px;height:20px;}
+        #drawing-toolbar .color-btn,.student-board .color-btn{width:19px;height:19px;flex-shrink:0;}
+        #drawing-toolbar .custom-ink,.student-board .custom-ink{padding:1px;gap:0;border:none;}
+        #drawing-toolbar .custom-ink span,.student-board .custom-ink span{display:none;}
+        #drawing-custom-color,[data-board-role="drawing-custom-color"]{width:23px;height:23px;}
+        #brush-slider,.student-board [data-board-role="brush-slider"]{width:62px;}
+        #brush-value,[data-board-role="brush-value"]{min-width:32px;font-size:11px;}
+        #drawing-toolbar .board-action,.student-board [data-board-role="drawing-toolbar"] .board-action{min-height:28px;padding:3px 6px;font-size:12px;}
+        .board-zoom-readout{font-variant-numeric:tabular-nums;min-width:48px;}
+        .board-more-button,.board-collapse-button{font-size:17px!important;min-width:28px;}
+        .board-more-row[hidden],.board-primary[hidden],.board-image-pane[hidden]{display:none!important;}
+        #drawing-toolbar .board-more-row,.student-board .board-more-row{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(92vw,680px);padding:10px;gap:8px;display:flex;flex-wrap:wrap;justify-content:flex-start;background:var(--panel-bg);border:1px solid var(--window-border);border-radius:10px;box-shadow:var(--window-shadow);max-height:55vh;overflow:auto;touch-action:pan-y;}
+        .student-board .board-more-row{max-width:100%;width:100%;max-height:calc(100vh - 100px);}
+        #drawing-toolbar .board-more-row .toolbar-group,.student-board .board-more-row .toolbar-group{flex-wrap:wrap;gap:5px;}
+        #drawing-toolbar.board-collapsed .board-primary > :not(.board-collapse-button),.student-board [data-board-role="drawing-toolbar"].board-collapsed .board-primary > :not(.board-collapse-button){display:none!important;}
+        #drawing-toolbar.board-collapsed [id="drawing-image-controls"],.student-board [data-board-role="drawing-toolbar"].board-collapsed [data-board-role="drawing-image-controls"]{display:none!important;}
+        #drawing-toolbar #drawing-image-controls,.student-board [data-board-role="drawing-image-controls"]{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:100%;padding:6px 8px;border:1px solid var(--window-border);border-radius:8px;background:var(--panel-bg);box-shadow:var(--window-shadow);}
+        #drawing-toolbar #drawing-image-controls[hidden],.student-board [data-board-role="drawing-image-controls"][hidden]{display:none!important;}
+        #drawing-canvas[data-tool="pan"],.student-surface [data-board-role="drawing-canvas"][data-tool="pan"]{cursor:grab;}
+        #drawing-canvas[data-tool="pan"]:active,.student-surface [data-board-role="drawing-canvas"][data-tool="pan"]:active{cursor:grabbing;}
+        @media(max-width:700px){#drawing-toolbar .tool-btn,.student-board [data-board-role="drawing-toolbar"] .tool-btn{min-width:28px;min-height:28px;}#drawing-toolbar .board-primary,.student-board .board-primary{gap:3px;}#drawing-toolbar .toolbar-group,.student-board .toolbar-group{padding-right:3px;}#drawing-toolbar .color-btn,.student-board .color-btn{width:17px;height:17px;} .student-board .board-more-row{max-height:32vh;} }
+    </style>
+</head>
+<body>
+
+    <!-- 定義 SVG 圖示庫 (隱藏) -->
+    <svg width="0" height="0" style="position:absolute; display:none;" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <g id="icon-mic"><rect x="9" y="2" width="6" height="12" rx="3" fill="#48dbfb" stroke="#0abde3" stroke-width="1.5"/><path d="M19 10v2a7 7 0 0 1-14 0v-2" stroke="#576574" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="12" x2="12" y1="19" y2="22" stroke="#576574" stroke-width="2" stroke-linecap="round"/><line x1="8" x2="16" y1="22" y2="22" stroke="#576574" stroke-width="2" stroke-linecap="round"/></g>
+            <g id="icon-list"><rect x="3" y="3" width="18" height="18" rx="3" fill="#c8d6e5" stroke="#8395a7" stroke-width="1.5"/><line x1="9" x2="17" y1="8" y2="8" stroke="#2e86de" stroke-width="2" stroke-linecap="round"/><line x1="9" x2="17" y1="12" y2="12" stroke="#2e86de" stroke-width="2" stroke-linecap="round"/><line x1="9" x2="17" y1="16" y2="16" stroke="#2e86de" stroke-width="2" stroke-linecap="round"/><circle cx="6" cy="8" r="1.5" fill="#ff6b6b"/><circle cx="6" cy="12" r="1.5" fill="#feca57"/><circle cx="6" cy="16" r="1.5" fill="#1dd1a1"/></g>
+            <g id="icon-clock"><circle cx="12" cy="12" r="10" fill="#fef6e4" stroke="#ff9ff3" stroke-width="2"/><circle cx="12" cy="12" r="1.5" fill="#f368e0"/><polyline points="12 6 12 12 16 14" stroke="#54a0ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g id="icon-sprout"><ellipse cx="12" cy="20" rx="7" ry="2.5" fill="#a1887f"/><path d="M12 20 Q10 13 12 8" stroke="#795548" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M11 12 C 4 12 2 4 2 4 C 7 1 13 5 11 12 Z" fill="#81c784" stroke="#2e7d32" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9 C 19 9 22 2 22 2 C 17 -1 12 3 12 9 Z" fill="#aed581" stroke="#558b2f" stroke-width="1.5" stroke-linejoin="round"/></g>
+            <g id="icon-pin"><path d="M12 17v5" stroke="#8395a7" stroke-width="2" stroke-linecap="round"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" fill="#ff6b6b" stroke="#ee5253" stroke-width="1.5" stroke-linejoin="round"/></g>
+            <g id="icon-music"><path d="M9 18V5l12-2v13" stroke="#f368e0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#0abde3"/><circle cx="18" cy="16" r="3" fill="#0abde3"/></g>
+            <g id="icon-calc"><rect width="16" height="20" x="4" y="2" rx="3" fill="#48dbfb" stroke="#0abde3" stroke-width="1.5"/><rect width="10" height="4" x="7" y="5" rx="1" fill="#fff" stroke="#0abde3" stroke-width="1"/><circle cx="8" cy="12" r="1.5" fill="#ff9f43"/><circle cx="12" cy="12" r="1.5" fill="#ff9f43"/><circle cx="16" cy="12" r="1.5" fill="#ff9f43"/><circle cx="8" cy="16" r="1.5" fill="#ff9f43"/><circle cx="12" cy="16" r="1.5" fill="#ff9f43"/><circle cx="16" cy="16" r="1.5" fill="#ff9f43"/></g>
+            <g id="icon-draw"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#feca57" stroke="#ff9f43" stroke-width="1.5" stroke-linejoin="round"/><polygon points="7.5,20.5 2,22 3.5,16.5" fill="#c8d6e5"/><polygon points="3.5,16.5 2,22 4,19" fill="#ff6b6b"/></g>
+            <g id="icon-antenna"><path d="M2 12a10 10 0 0 1 20 0" stroke="#0abde3" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M6 12a6 6 0 0 1 12 0" stroke="#1dd1a1" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 12a2 2 0 0 1 4 0" stroke="#ff9f43" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="12" x2="12" y1="12" y2="21" stroke="#576574" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="21" r="2" fill="#576574"/></g>
+            <g id="icon-target"><circle cx="12" cy="12" r="10" fill="#ff6b6b" stroke="#ee5253" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="#fff"/><circle cx="12" cy="12" r="2" fill="#ff6b6b"/></g>
+            <g id="icon-volume"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#feca57" stroke="#ff9f43" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke="#1dd1a1" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14" stroke="#0abde3" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+            <g id="icon-globe"><circle cx="12" cy="12" r="10" fill="#48dbfb" stroke="#0abde3" stroke-width="1.5"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" stroke="#1dd1a1" stroke-width="1.5" fill="none"/><line x1="2" x2="22" y1="12" y2="12" stroke="#1dd1a1" stroke-width="1.5"/></g>
+            <g id="icon-weather"><circle cx="10" cy="10" r="5" fill="#feca57" stroke="#ff9f43" stroke-width="1.5"/><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="#c8d6e5" stroke="#8395a7" stroke-width="1.5" stroke-linejoin="round"/></g>
+            <g id="icon-palette"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" fill="#ff9ff3" stroke="#f368e0" stroke-width="1.5"/><circle cx="7" cy="13" r="1.5" fill="#ff6b6b"/><circle cx="8" cy="8" r="1.5" fill="#feca57"/><circle cx="13" cy="6" r="1.5" fill="#1dd1a1"/><circle cx="17" cy="11" r="1.5" fill="#48dbfb"/></g>
+            <g id="icon-settings"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="#c8d6e5" stroke="#8395a7" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="#54a0ff"/></g>
+            <g id="icon-maximize"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" stroke="#1dd1a1" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+            <g id="icon-x"><line x1="18" x2="6" y1="6" y2="18" stroke="#ff6b6b" stroke-width="2.5" stroke-linecap="round"/><line x1="6" x2="18" y1="6" y2="18" stroke="#ff6b6b" stroke-width="2.5" stroke-linecap="round"/></g>
+            <g id="icon-plus"><line x1="12" x2="12" y1="5" y2="19" stroke="#1dd1a1" stroke-width="2.5" stroke-linecap="round"/><line x1="5" x2="19" y1="12" y2="12" stroke="#1dd1a1" stroke-width="2.5" stroke-linecap="round"/></g>
+                <g id="icon-random"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#7866d8" stroke="#c5b8ff" stroke-width="1.5"/><g fill="#fff"><circle cx="7" cy="7" r="1.8"/><circle cx="17" cy="7" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></g></g>
+        </defs>
+    </svg>
+
+    <div id="top-trigger"></div>
+
+    <div id="top-bar">
+        <div class="brand"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-sprout"></use></svg>聽憑風引 OS</div>
+        <div class="dock-icons" id="main-dock">
+            <button class="dock-btn" id="btn-global-mic" onclick="app.voiceAssistant.toggle()" title="小豆芽：開始聆聽（指令說明見系統設定）" aria-label="小豆芽：開始聆聽" aria-pressed="false" data-voice-state="idle"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-mic"></use></svg></button>
+            <button class="dock-btn" data-target="win-exams" onclick="app.toggleWindow('win-exams')" title="考試清單"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-list"></use></svg></button>
+            <button class="dock-btn" data-target="win-clock" onclick="app.toggleWindow('win-clock')" title="時間時鐘"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-clock"></use></svg></button>
+            <button class="dock-btn" data-target="win-avatar" onclick="app.toggleWindow('win-avatar')" title="小豆芽狀態"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-sprout"></use></svg></button>
+            <button class="dock-btn" data-target="win-notes" onclick="app.toggleWindow('win-notes')" title="提醒筆記"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-pin"></use></svg></button>
+            <button class="dock-btn" data-target="win-audio" onclick="app.toggleWindow('win-audio')" title="音樂播放器"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-music"></use></svg></button>
+            <button class="dock-btn" data-target="win-calc" onclick="app.toggleWindow('win-calc')" title="智慧計算機"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-calc"></use></svg></button>
+            <button class="dock-btn" id="btn-draw" onclick="app.drawingBoard.toggle()" title="畫布模式 (教學寫字板)"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-draw"></use></svg></button>
+            <select id="board-layout-select" aria-label="書寫模式" title="自由／雙人／三人／四人畫布" onchange="app.classroom.setMode(this.value)"><option value="1">自由</option><option value="2">雙人</option><option value="3">三人</option><option value="4">四人</option></select>
+            
+            <button class="dock-btn" data-target="win-homework" onclick="app.toggleWindow('win-homework')" title="作業接收中心"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-antenna"></use></svg></button>
+            <button class="dock-btn" data-target="win-lottery" onclick="app.openIframeApp('win-lottery', 'AR 抽籤', '<svg class=\'svg-icon\' viewBox=\'0 0 24 24\'><use href=\'#icon-target\'></use></svg>', 'https://sherlock0602.github.io/ar-lottery/index-new-v01.html', 640, 480)" title="AR 隨機抽籤"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-target"></use></svg></button>
+            <button class="dock-btn" data-target="win-random-selection" onclick="app.openRandomSelection()" title="隨機選號 · 命運召喚所"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-random"></use></svg></button>
+            <button class="dock-btn" data-target="win-sonichud" onclick="app.toggleWindow('win-sonichud')" title="智慧分貝監控"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-volume"></use></svg></button>
+            <button class="dock-btn" id="btn-bookmarks" onclick="app.bookmarks.toggleMenu(event)" title="外部網頁書籤"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-globe"></use></svg></button>
+            
+            <button class="dock-btn" onclick="app.toggleWeather()" title="天氣切換"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-weather"></use></svg></button>
+            <button class="dock-btn" onclick="app.toggleTheme()" title="主題切換"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-palette"></use></svg></button>
+            <button class="dock-btn" onclick="app.openSettings()" title="系統設定"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-settings"></use></svg></button>
+            <button class="dock-btn" onclick="app.toggleFullscreen()" title="全螢幕模式"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-maximize"></use></svg></button>
+        </div>
+    </div>
+    
+    <div id="bookmark-menu" class="bookmark-menu"></div>
+
+    <div id="desktop">
+        <div class="shooting-star star-1"></div>
+        <div class="shooting-star star-2"></div>
+        <div class="shooting-star star-3"></div>
+        <div id="drawing-bg-layer" aria-hidden="true"></div>
+        <div id="drawing-images" aria-hidden="true"></div>
+        <div id="drawing-guides" aria-hidden="true"></div>
+        <canvas id="drawing-canvas" data-tool="pen"></canvas>
+        <canvas id="drawing-preview" aria-hidden="true"></canvas>
+        <canvas id="drawing-laser" aria-hidden="true"></canvas>
+        <div id="drawing-eraser-cursor" hidden aria-hidden="true"></div>
+        <div id="split-board-root" aria-label="多人分割畫布"></div>
+
+        <div id="weather-layer"></div>
+        <audio id="rain-audio" loop src="https://actions.google.com/sounds/v1/weather/heavy_rain.ogg"></audio>
+
+        <div class="os-window" id="win-sonichud" style="width: 320px; height: 500px; top: 100px; left: 100px;">
+            <div class="window-header drag-handle">
+                <span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-volume"></use></svg>智慧分貝監控</span>
+                <div class="header-actions"><button class="btn-zoom" onclick="app.toggleWindow('win-sonichud')" title="隱藏視窗"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><use href="#icon-x"></use></svg></button></div>
+            </div>
+            <div class="window-content" style="align-items: center; justify-content: center; overflow-x: hidden;">
+                <button id="sonic-start-btn" class="sonic-btn-start" onclick="app.sonicHUD.start()"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-mic"></use></svg>點擊授權麥克風</button>
+                <div id="sonic-ui" style="display: none; width: 100%; flex-direction: column; align-items: center; gap: 15px;">
+                    <div class="sonic-display" id="sonic-circle">
+                        <div class="sonic-db" id="sonic-db-val">0</div>
+                        <div class="sonic-unit">dB</div>
+                    </div>
+                    <div class="sonic-status" id="sonic-status-txt">🟢 系統監聽中</div>
+                    <div class="sonic-bar-bg"><div class="sonic-bar" id="sonic-progress"></div></div>
+                    <div class="sonic-settings">
+                        <div style="font-weight: 800; color: var(--accent); margin-bottom: 2px;">監控參數調整</div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <label style="white-space: nowrap;">靈敏度 <span id="sonic-sense-val" style="color:var(--accent);font-weight:bold;">1.5</span>x</label>
+                            <input type="range" id="sonic-sense-slider" min="0.5" max="3.0" step="0.1" value="1.5" oninput="app.sonicHUD.updateSettings()">
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                            <label style="cursor: pointer; font-weight: bold;"><input type="checkbox" id="sonic-enable-counter" onchange="app.sonicHUD.updateSettings()" style="accent-color: var(--accent);"> 啟用超標自動計次</label>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <label style="white-space: nowrap;">門檻: <span id="sonic-th-val" style="color:var(--danger);font-weight:bold;">85</span> dB</label>
+                            <input type="range" id="sonic-th-slider" min="60" max="110" step="1" value="85" oninput="app.sonicHUD.updateSettings()">
+                        </div>
+                    </div>
+                    <div class="sonic-counter-box" id="sonic-counter-area" style="display: none;">
+                        <div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: bold;">音量超標次數</div>
+                            <div style="font-size: 1.8rem; font-weight: 900; color: var(--danger); line-height: 1;" id="sonic-count-val">0</div>
+                        </div>
+                        <button class="btn-delete" onclick="app.sonicHUD.resetCount()" style="width: 40px; height: 40px; font-size: 0.9rem; background: var(--panel-bg);"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-x"></use></svg></button>
+                    </div>
+                </div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+
+        <div class="os-window" id="win-homework" style="width: 500px; height: 450px; top: 100px; left: 100px;">
+            <div class="window-header drag-handle">
+                <span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-antenna"></use></svg>學生作業接收中心</span>
+                <div class="header-actions"><button class="btn-zoom" onclick="app.toggleWindow('win-homework')" title="隱藏視窗"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><use href="#icon-x"></use></svg></button></div>
+            </div>
+            <div class="window-content" style="display: flex; flex-direction: column; gap: 15px;">
+                <div style="display: flex; gap: 15px; align-items: center; background: var(--clock-bg); padding: 10px; border-radius: 12px; border: 1px solid var(--window-border);">
+                    <div id="qrcode-box" style="background: white; padding: 5px; border-radius: 5px; width: 110px; height: 110px; display: flex; justify-content: center; align-items: center; text-align: center; font-size: 0.8rem; color: #999;">讀取中</div>
+                    <div style="font-size: 0.9rem; flex: 1;">
+                        <p style="font-weight: bold; color: var(--accent);">學生請掃描左側 QR Code</p>
+                        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 5px;">進入專屬畫布提交作業，系統會透過 P2P 安全通道即時同步至本機，完全不消耗任何雲端流量！</p>
+                        <p id="peer-status" style="font-size: 0.8rem; color: var(--success); margin-top: 5px; font-weight: bold;">連線狀態：初始化中...</p>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin: 0;">
+                    <h4 style="color: var(--accent); margin: 0;">📥 繳交列表</h4>
+                    <button onclick="document.getElementById('homework-grid').innerHTML = ''" style="background: var(--danger); color: white; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: bold; transition: var(--btn-transition); display:flex; align-items:center; gap:5px;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;stroke-width:3"><use href="#icon-x"></use></svg>全部清除</button>
+                </div>
+                <div id="homework-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; overflow-y: auto; flex: 1; padding-bottom: 10px;"></div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+
+        <div class="os-window active" id="win-exams" data-font-size="16" style="width: 550px; height: 400px; top: 20px; left: 20px;">
+            <div class="window-header drag-handle">
+                <span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-list"></use></svg>考試排程</span>
+                <div class="header-actions">
+                    <button class="btn-zoom" onclick="app.zoomFont('win-exams', 1)" title="放大字體">A+</button>
+                    <button class="btn-zoom" onclick="app.zoomFont('win-exams', -1)" title="縮小字體">A-</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="input-group">
+                    <input type="text" id="subject" placeholder="科目名稱...">
+                    <select id="quick-select" onchange="app.applyQuickSelect()">
+                        <option value="">快速選取</option>
+                        <option value="1">第 1 節</option><option value="2">第 2 節</option>
+                        <option value="3">第 3 節</option><option value="4">第 4 節</option>
+                        <option value="5">第 5 節</option><option value="6">第 6 節</option>
+                        <option value="7">第 7 節</option>
+                    </select>
+                    <input type="time" id="start-time"> <span style="color: var(--accent);font-weight:bold;">~</span> <input type="time" id="end-time">
+                    <button class="btn-add" onclick="app.addExam()"><svg class="svg-icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><use href="#icon-plus"></use></svg>新增</button>
+                </div>
+                <div id="exam-list"></div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+
+        <!-- ⚠️ 更新：修正時鐘滿版問題 -->
+        <div class="os-window active" id="win-clock" style="width: 320px; height: 120px; top: 20px; left: 600px;">
+            <div class="window-header drag-handle"><span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-clock"></use></svg>當前時間</span></div>
+            <div class="window-content" style="background: var(--clock-bg); border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; padding: 0;">
+                <div id="clock">00:00:00</div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+
+        <div class="os-window active" id="win-avatar" style="width: 250px; height: 250px; top: 20px; left: 950px;">
+            <div class="avatar-box drag-handle" id="avatar-container">
+                <img id="avatar-image" src="play.gif" alt="小豆芽動畫">
+                <div id="avatar-fallback" class="avatar-fallback" style="width: 60%; height: 60%;"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-sprout"></use></svg></div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+
+        <div class="os-window" id="win-notes" data-font-size="16" style="width: 350px; height: 400px; top: 440px; left: 20px;">
+            <div class="window-header drag-handle">
+                <span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-pin"></use></svg>提醒筆記</span>
+                <div class="header-actions">
+                    <button class="btn-zoom" onclick="app.zoomFont('win-notes', 1)">A+</button>
+                    <button class="btn-zoom" onclick="app.zoomFont('win-notes', -1)">A-</button>
+                </div>
+            </div>
+            <div class="window-content" style="padding: 12px;"><textarea id="notes-area" placeholder="寫下考前的小提醒吧..."></textarea></div>
+            <div class="resize-handle"></div>
+        </div>
+        
+        <div class="os-window" id="win-audio" style="width: 420px; height: 420px; top: 440px; left: 390px;">
+            <div class="window-header drag-handle"><span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-music"></use></svg>音樂播放器</span></div>
+            <div class="window-content" style="flex-direction: column; padding: 16px;">
+                <div style="display: flex; justify-content: flex-start; align-items: center; margin-bottom: 5px;">
+                    <label style="color: var(--accent); font-weight: bold; cursor: pointer; border: 2px dashed var(--accent); padding: 8px 12px; border-radius: 10px; font-size: 0.85rem; transition: var(--btn-transition);">
+                        <input type="file" id="file-input" accept="audio/*" multiple style="display:none;" onchange="app.handleFiles(this.files)"><svg class="svg-icon" viewBox="0 0 24 24" style="width:16px;height:16px;margin-right:5px;"><use href="#icon-plus"></use></svg>選擇音樂檔案
+                    </label>
+                </div>
+                <div id="attachment-list" style="overflow-y: auto; flex: 1; margin-bottom: 12px; border: 1px solid var(--window-border); border-radius: 12px; padding: 8px;"></div>
+                <div class="audio-player-ui" style="background: var(--clock-bg); border-radius: 15px; padding: 16px; flex-shrink: 0; border: 1px solid var(--window-border);">
+                    <canvas id="audio-visualizer" style="width: 100%; height: 50px; border-radius: 8px; margin-bottom: 12px; background: var(--panel-bg);"></canvas>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div id="audio-title" style="color:var(--accent); font-size:0.9rem; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">尚未載入</div>
+                        <div style="display:flex; align-items:center; gap:5px; font-size:0.8rem; color:var(--text-main);">
+                            <svg class="svg-icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><use href="#icon-volume"></use></svg>
+                            <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" style="width: 60px; cursor:pointer;" onchange="app.changeVolume(this.value)">
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content: center; gap:15px; margin-bottom: 12px; align-items: center;">
+                        <button onclick="app.prevAudio()" style="width:36px; height:36px; border-radius:50%; background:var(--panel-bg); color:var(--text-main); border:1px solid var(--window-border); cursor:pointer; transition:var(--btn-transition);">⏮</button>
+                        <button onclick="app.togglePlayPause()" id="play-pause-btn" style="width:48px; height:48px; border-radius:50%; background:var(--accent); color:#fff; border:none; cursor:pointer; font-size:1.2rem; display:flex; align-items:center; justify-content:center; box-shadow: 0 4px 10px var(--accent-shadow); transition:var(--btn-transition);">▶</button>
+                        <button onclick="app.stopAudio()" style="width:36px; height:36px; border-radius:50%; background:var(--panel-bg); color:var(--danger); border:1px solid var(--window-border); cursor:pointer; transition:var(--btn-transition);">⏹</button>
+                        <button onclick="app.nextAudio()" style="width:36px; height:36px; border-radius:50%; background:var(--panel-bg); color:var(--text-main); border:1px solid var(--window-border); cursor:pointer; transition:var(--btn-transition);">⏭</button>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; font-size:0.8rem; font-family:Poppins; font-weight:bold;">
+                        <span id="audio-current">00:00</span>
+                        <input type="range" id="audio-slider" style="flex:1; cursor:pointer;" value="0" min="0" step="1">
+                        <span id="audio-duration">00:00</span>
+                    </div>
+                    <audio id="audio-player" crossorigin="anonymous" style="display: none;"></audio>
+                </div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+
+        <div class="os-window" id="win-calc" style="width: 300px; height: 450px; top: 160px; left: 850px;">
+            <div class="window-header drag-handle"><span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-calc"></use></svg>智慧計算機</span></div>
+            <div class="window-content">
+                <div id="calc-expr" style="font-size:0.85rem; color:var(--text-muted); text-align:right; min-height:20px; word-break:break-all;"></div>
+                <div id="calc-display" class="calc-screen">0</div>
+                <div class="calc-grid">
+                    <button class="calc-btn" onclick="app.calc.clear()" style="color: var(--danger);">C</button>
+                    <button class="calc-btn" onclick="app.calc.backspace()" style="color: var(--accent);">⌫</button>
+                    <button class="calc-btn" onclick="app.calc.input('(')">(</button><button class="calc-btn" onclick="app.calc.input(')')">)</button>
+                    <button class="calc-btn" onclick="app.calc.input('7')">7</button><button class="calc-btn" onclick="app.calc.input('8')">8</button>
+                    <button class="calc-btn" onclick="app.calc.input('9')">9</button><button class="calc-btn" onclick="app.calc.input('/')">÷</button>
+                    <button class="calc-btn" onclick="app.calc.input('4')">4</button><button class="calc-btn" onclick="app.calc.input('5')">5</button>
+                    <button class="calc-btn" onclick="app.calc.input('6')">6</button><button class="calc-btn" onclick="app.calc.input('*')">×</button>
+                    <button class="calc-btn" onclick="app.calc.input('1')">1</button><button class="calc-btn" onclick="app.calc.input('2')">2</button>
+                    <button class="calc-btn" onclick="app.calc.input('3')">3</button><button class="calc-btn" onclick="app.calc.input('-')">-</button>
+                    <button class="calc-btn" onclick="app.calc.input('0')">0</button><button class="calc-btn" onclick="app.calc.input('.')">.</button>
+                    <button class="calc-btn" style="background:var(--accent); color:white; border-color:var(--accent);" onclick="app.calc.equal()">=</button><button class="calc-btn" onclick="app.calc.input('+')">+</button>
+                </div>
+                <div style="font-size:0.75rem; color:var(--text-muted); text-align:center; margin-top:10px;">點擊頂部 <svg class="svg-icon" viewBox="0 0 24 24" style="width:12px;height:12px;"><use href="#icon-mic"></use></svg> 開始小豆芽語音聆聽，可用語音計算（說明見系統設定）</div>
+            </div>
+            <div class="resize-handle"></div>
+        </div>
+    </div>
+    
+    <div id="drawing-toolbar" aria-label="教學畫布工具列">
+      <div class="drawing-row board-primary">
+        <div class="toolbar-group">
+            <button class="tool-btn active" data-tool="pen" onclick="app.drawingBoard.setTool('pen')" title="一般畫筆"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-draw"></use></svg></button>
+            <button class="tool-btn" data-tool="highlighter" onclick="app.drawingBoard.setTool('highlighter')" title="螢光筆"><svg class="svg-icon" viewBox="0 0 24 24" style="opacity:0.6"><use href="#icon-draw"></use></svg></button>
+            <button class="tool-btn" data-tool="eraser" onclick="app.drawingBoard.setTool('eraser')" title="橡皮擦" aria-label="橡皮擦"><svg class="svg-icon" viewBox="0 0 24 24" stroke="#696785" stroke-width="1.4" stroke-linejoin="round"><path fill="#f9a8c9" d="M3 14 13 4q1.5-1.5 3 0l5 5q1.5 1.5 0 3L11 22H8L3 17q-1.5-1.5 0-3Z"/><path fill="#e5edf8" d="m3 14 4-4 9 9-3 3H8l-5-5q-1.5-1.5 0-3Z"/><path d="M12 22h10" fill="none" stroke-linecap="round"/></svg></button>
+            <button class="tool-btn" data-tool="laser" onclick="app.drawingBoard.setTool('laser')" title="雷射筆（自動消失）" aria-label="雷射筆"><svg class="svg-icon" viewBox="0 0 24 24" fill="none"><path d="M4 20 15 9" stroke="#ff365a" stroke-width="5" stroke-linecap="round"/><circle cx="17" cy="7" r="3" fill="#ff365a"/><path d="M17 1v2m6 4h-2m-1-5-1.5 1.5" stroke="#ff9aac" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+            <button class="tool-btn" data-tool="pan" onclick="app.drawingBoard.setTool('pan')" title="移動畫布：單指拖移、雙指縮放" aria-label="移動畫布"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v6c0 4-2 7-7 7-3 0-5-2-7-5l-3-4a1.5 1.5 0 0 1 2-2l3 2Z"/></svg></button>
+        </div>
+        <div class="toolbar-group">
+            <button class="color-btn active" style="background: #ff003c;" onclick="app.drawingBoard.setColor('#ff003c')" title="紅色"></button>
+            <button class="color-btn" style="background: #00e5ff;" onclick="app.drawingBoard.setColor('#00e5ff')" title="藍色"></button>
+            <button class="color-btn" style="background: #39ff14;" onclick="app.drawingBoard.setColor('#39ff14')" title="綠色"></button>
+            <button class="color-btn" style="background: #ffff00;" onclick="app.drawingBoard.setColor('#ffff00')" title="黃色"></button>
+            <button class="color-btn" style="background: #ffffff;" onclick="app.drawingBoard.setColor('#ffffff')" title="白色"></button>
+            <button class="color-btn" style="background: #000000;" onclick="app.drawingBoard.setColor('#000000')" title="黑色"></button>
+            <label class="custom-ink" id="drawing-custom-label" title="自訂畫筆或螢光筆顏色（色盤／RGB／HEX，依瀏覽器而定）"><input type="color" id="drawing-custom-color" value="#ff003c" aria-label="自訂畫筆顏色" oninput="app.drawingBoard.setColor(this.value)" onchange="app.drawingBoard.setColor(this.value)"><span>自訂</span></label>
+        </div>
+        <div class="toolbar-group"><label id="brush-label" for="brush-slider">筆寬</label><input type="range" id="brush-slider" min="2" max="50" value="4" oninput="app.drawingBoard.setSize(this.value)" title="調整筆寬或擦除直徑"><output id="brush-value">4 px</output></div>
+        <div class="toolbar-group"><button class="tool-btn" onclick="app.drawingBoard.undo()" title="復原上一筆" aria-label="復原"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5-5 5 5 5M4 10h10a6 6 0 0 1 0 12"/></svg></button><button class="tool-btn" style="color:var(--danger)" onclick="app.drawingBoard.clear()" title="清空筆跡" aria-label="清空筆跡"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7M14 10v7"/></svg></button><button class="tool-btn" onclick="app.drawingBoard.setActive(false)" title="關閉畫布（保留筆跡）" aria-label="關閉畫布"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-x"></use></svg></button></div>
+        <div class="toolbar-group board-camera"><button class="board-action" onclick="app.drawingBoard.zoomBy(1/1.25)" title="縮小畫布" aria-label="縮小畫布">−</button><button class="board-action board-zoom-readout" id="drawing-zoom-level" onclick="app.drawingBoard.resetView()" title="回到原點與 100% 縮放" aria-label="回到原點與百分之百縮放">100%</button><button class="board-action" onclick="app.drawingBoard.zoomBy(1.25)" title="放大畫布" aria-label="放大畫布">＋</button></div>
+        <button class="board-action board-more-button" id="drawing-more-btn" onclick="app.drawingBoard.toggleMore()" title="背景、輔助線、頁面、圖片" aria-expanded="false">⋯</button>
+        <button class="board-action board-collapse-button" id="drawing-collapse-btn" onclick="app.drawingBoard.toggleCompact()" title="收合工具列" aria-label="收合工具列">⌄</button>
+      </div>
+      <div class="drawing-row board-more-row" id="drawing-more-row" hidden>
+        <div class="toolbar-group"><label for="drawing-bg">背景</label><select id="drawing-bg" onchange="app.drawingBoard.setBackground(this.value)"><option value="transparent">透明畫布</option><option value="dark">深灰黑板</option><option value="green">墨綠黑板</option><option value="paper">護眼米色</option><option value="white">純白白板</option></select><label for="drawing-guide">輔助線</label><select id="drawing-guide" onchange="app.drawingBoard.setGuide(this.value)"><option value="none">無</option><option value="grid">數學方格</option><option value="lines">橫線紙</option></select><label class="line-spacing-label" for="drawing-spacing">線距</label><select id="drawing-spacing" title="方格大小／橫線間距（可預先設定，開啟輔助線後生效）" aria-label="輔助線間距（像素）" onchange="app.drawingBoard.setSpacing(this.value)"><option value="16">16 px</option><option value="24">24 px</option><option value="32" selected>32 px</option><option value="48">48 px</option><option value="64">64 px</option></select></div>
+        <div class="toolbar-group"><button class="board-action" id="drawing-prev" onclick="app.drawingBoard.goPage(app.drawingBoard.pageIndex-1)" title="上一頁">◀</button><select id="drawing-page" aria-label="選擇畫布頁面" onchange="app.drawingBoard.goPage(this.value)"></select><span id="drawing-page-total">/ 1</span><button class="board-action" id="drawing-next" onclick="app.drawingBoard.goPage(app.drawingBoard.pageIndex+1)" title="下一頁">▶</button><button class="board-action" id="drawing-add-page" onclick="app.drawingBoard.addPage()" title="新增空白頁">＋ 新頁</button><button class="board-action" id="drawing-delete-page" onclick="app.drawingBoard.deletePage()" title="刪除本頁">刪頁</button></div>
+        <div class="toolbar-group"><button class="board-action" onclick="document.getElementById('drawing-import').click()" title="匯入圖片">▧ 匯入圖片</button><input type="file" id="drawing-import" accept="image/*" multiple hidden onchange="app.drawingBoard.importImages(this)"><button class="board-action" data-tool="image" onclick="app.drawingBoard.setTool('image')" title="選取、拖曳、縮放圖片">✥ 移動圖片</button></div>
+      </div>
+      <div class="drawing-row" id="drawing-image-controls" hidden><span style="font-size:12px">點選圖片後拖曳；完成後切換畫筆</span><label for="drawing-image-zoom">縮放</label><input id="drawing-image-zoom" type="range" min=".05" max="4" step=".01" value=".5" oninput="app.drawingBoard.zoomImage(this.value)"><button class="board-action" id="drawing-image-delete" onclick="app.drawingBoard.deleteImage()">移除圖片</button></div>
+    </div>
+
+    <div id="voice-notice" role="status" hidden></div>
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color: var(--accent); margin-bottom: 15px; text-align: center; font-weight: 900; letter-spacing: 2px;"><svg class="svg-icon" viewBox="0 0 24 24" style="width:24px;height:24px;margin-right:8px;"><use href="#icon-settings"></use></svg>系統設定中心</h3>
+            <div class="tabs-container">
+                <button id="btn-tab-misc" class="tab-btn active" onclick="app.switchTab('misc')">一般設定</button>
+                <button id="btn-tab-periods" class="tab-btn" onclick="app.switchTab('periods')">節次時間</button>
+                <button id="btn-tab-bookmarks" class="tab-btn" onclick="app.switchTab('bookmarks')">網頁書籤</button>
+                <button id="btn-tab-voice" class="tab-btn" onclick="app.switchTab('voice')">語音控制</button> 
+            </div>
+            
+            <div id="tab-misc" class="tab-pane active">
+                <div class="setting-row">
+                    <span>☄️ 流星特效開關</span>
+                    <label class="switch"><input type="checkbox" id="toggle-meteor" onchange="document.getElementById('meteor-interval-row').style.display = this.checked ? 'flex' : 'none';"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row" id="meteor-interval-row">
+                    <span>⏳ 流星出現頻率</span>
+                    <select id="meteor-interval-select" style="padding: 4px 8px; border-radius: 8px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); font-weight: bold; outline: none; cursor: pointer;">
+                        <option value="60000">每 1 分鐘</option><option value="180000">每 3 分鐘</option>
+                        <option value="300000">每 5 分鐘</option><option value="600000">每 10 分鐘</option>
+                    </select>
+                </div>
+                <div class="setting-row"><span>🍃 效能模式 (關閉動畫/模糊以省電)</span><label class="switch"><input type="checkbox" id="toggle-eco"><span class="slider"></span></label></div>
+                <div class="setting-row"><span>🔍 緊湊模式 (縮小整體介面)</span><label class="switch"><input type="checkbox" id="toggle-small-ui"><span class="slider"></span></label></div>
+                <div class="setting-row"><span>⬆️ 自動隱藏工具列 (邊緣觸發顯示)</span><label class="switch"><input type="checkbox" id="toggle-autohide"><span class="slider"></span></label></div>
+                <div class="setting-row">
+                    <span>⏱️ 顯示時鐘秒數</span>
+                    <label class="switch"><input type="checkbox" id="toggle-seconds" onchange="document.getElementById('seconds-style-row').style.display = this.checked ? 'flex' : 'none';"><span class="slider"></span></label>
+                </div>
+                <div class="setting-row" id="seconds-style-row">
+                    <span>✨ 秒數顯示風格</span>
+                    <select id="seconds-style-select" style="padding: 4px 8px; border-radius: 8px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); font-weight: bold; outline: none; cursor: pointer;">
+                        <option value="normal">一般數字 (0-9)</option>
+                        <option value="runes">提瓦特符文 (ᛟ-ᚹ)</option>
+                    </select>
+                </div>
+                <div class="setting-row" style="flex-wrap: wrap; gap: 10px;">
+                    <span>🖼️ 自訂背景 (網址或上傳)</span>
+                    <div style="display:flex; gap:8px; align-items:center; width: 100%; justify-content: flex-end;">
+                        <input type="text" id="custom-bg-url" placeholder="https://..." style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); font-size: 14px; width: 160px; outline: none;" onchange="app.updateCustomBg(this.value)">
+                        <label style="cursor: pointer; background: var(--accent); color: white; padding: 6px 12px; border-radius: 8px; font-size: 14px; font-weight: bold; transition: var(--btn-transition);">
+                            上傳圖片<input type="file" id="custom-bg-file" accept="image/*" style="display: none;" onchange="app.handleBgUpload(event)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-periods" class="tab-pane"><div id="period-settings-container"></div></div>
+            
+            <div id="tab-bookmarks" class="tab-pane">
+                <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                    <input type="text" id="new-bm-title" placeholder="網站名稱 (例: 均一)" style="width: 35%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); font-size: 14px; outline: none;">
+                    <input type="text" id="new-bm-url" placeholder="https://..." style="flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); font-size: 14px; outline: none;">
+                    <button onclick="app.bookmarks.add()" style="padding: 8px 15px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: bold; cursor: pointer; border: none; white-space: nowrap; font-size: 14px;"><svg class="svg-icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><use href="#icon-plus"></use></svg></button>
+                </div>
+                <div id="bookmark-settings-list" style="overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; max-height: 250px; padding-right: 5px;"></div>
+            </div>
+
+    <div id="tab-voice" class="tab-pane" aria-label="小豆芽課堂語音控制">
+        <h3 style="color:var(--accent);font-size:1.05rem">🌱 小豆芽 · 課堂語音控制</h3>
+        <p>點擊頂部麥克風或下方按鈕開始聆聽，再以「小豆芽」開頭說出指令。僅控制本頁教學工具，不是聊天 AI。</p>
+        <button id="voice-listen-btn" onclick="app.voiceAssistant.toggle()">開始聆聽</button>
+        <div class="voice-status" style="margin-top:10px" aria-live="polite"><div id="voice-state">尚未啟動麥克風</div><p id="voice-heard">辨識結果：—</p><div id="voice-feedback" style="font-size:.85rem;color:var(--accent)">等待指令</div></div>
+        <div class="voice-examples"><strong>指令範例（先說小豆芽）</strong><span>開啟時鐘／關閉時鐘</span><span>開啟畫布／關閉畫布</span><span>透明畫布／墨綠黑板／數學方格</span><span>關閉輔助線／開啟雷射筆／新增畫布頁／上一頁／下一頁</span><span>開啟隨機選號／關閉隨機選號</span><span>開啟 AR 抽籤／關閉 AR 抽籤</span><span>開啟考試清單／開啟提醒筆記</span><span>開啟作業接收／開啟分貝計</span><span>計算 25 加 36／計算二十五乘以三</span><span>開啟下雨／停止下雨／停止聆聽</span></div>
+        <p style="color:var(--text-muted)">離開設定仍會繼續聆聽；再次點擊頂部麥克風、下方停止按鈕，或說「小豆芽，停止聆聽」即可停止。瀏覽器可能需要網路及麥克風授權；語音辨識可能使用瀏覽器服務。</p>
+    </div>
+
+            <div style="margin-top: 20px; display: flex; justify-content: space-between;">
+                <button class="btn-modal" style="background: var(--clock-bg); color: var(--text-main);" onclick="app.closeSettings()">取消</button>
+                <button class="btn-modal" style="background: var(--accent); color: white;" onclick="app.saveSettings()"><svg class="svg-icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><use href="#icon-list"></use></svg>儲存設定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const escapeHTML = (str) => str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+
+        const app = {
+            data: {
+                exams: JSON.parse(localStorage.getItem('exams')) || [],
+                periodTimes: JSON.parse(localStorage.getItem('periodTimes')) || {
+                    1: { start: "08:40", end: "09:20" }, 2: { start: "09:30", end: "10:10" },
+                    3: { start: "10:30", end: "11:10" }, 4: { start: "11:20", end: "12:00" },
+                    5: { start: "13:30", end: "14:10" }, 6: { start: "14:20", end: "15:00" },
+                    7: { start: "15:20", end: "16:00" }
+                },
+                themes: ['default', 'dark', 'sakura', 'matcha', 'custom'],
+                currentThemeIndex: 0, customBg: localStorage.getItem('customBg') || '',
+                zIndexCounter: 100, alertGifBlob: null, gifDuration: 4000, gifOffset: -1000, isDraggingAudio: false,
+                windowStates: JSON.parse(localStorage.getItem('windowStates')) || {},
+                isSmallUI: JSON.parse(localStorage.getItem('isSmallUI')) || false,
+                isMeteorEnabled: JSON.parse(localStorage.getItem('isMeteorEnabled') ?? 'true'),
+                meteorInterval: parseInt(localStorage.getItem('meteorInterval')) || 300000,
+                showSeconds: JSON.parse(localStorage.getItem('showSeconds') ?? 'true'),
+                secondsStyle: localStorage.getItem('secondsStyle') || 'runes',
+                meteorTimer: null, autoHideTopBar: JSON.parse(localStorage.getItem('autoHideTopBar')) || false,
+                isEcoMode: JSON.parse(localStorage.getItem('isEcoMode')) || false,
+                audioPlaylist: [], currentAudioIndex: -1, audioContext: null, analyser: null, visualizerData: null, lastVisFrameTime: 0,
+                bookmarks: JSON.parse(localStorage.getItem('bookmarks')) || [{ id: 'bm-wiki', title: '維基百科', url: 'https://zh.wikipedia.org/' }]
+            },
+
+            avatar: { gifs: ['play.gif', 'play2.gif', 'play3.gif'], lastState: null, intervalId: null, timeoutId: null, currentIndex: -1 },
+
+            meteor: {
+                schedule() {
+                    if (app.data.meteorTimer) clearInterval(app.data.meteorTimer);
+                    if (!app.data.isMeteorEnabled) { document.querySelectorAll('.shooting-star').forEach(el => el.classList.remove('active')); return; }
+                    app.data.meteorTimer = setInterval(() => this.fire(), app.data.meteorInterval);
+                },
+                fire() {
+                    if (document.hidden) return; 
+                    document.querySelectorAll('.shooting-star').forEach(el => { el.classList.remove('active'); void el.offsetWidth; el.classList.add('active'); });
+                }
+            },
+
+            sonicHUD: {
+                audioCtx: null, analyser: null, mic: null, dataArray: null, isRunning: false, sense: 1.5, enableCounter: false, threshold: 85, count: 0, isViolating: false, reqId: null, stream: null, lastSonicFrame: 0,
+                start() {
+                    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                        this.stream = stream; document.getElementById('sonic-start-btn').style.display = 'none'; document.getElementById('sonic-ui').style.display = 'flex';
+                        this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        this.analyser = this.audioCtx.createAnalyser(); this.mic = this.audioCtx.createMediaStreamSource(stream);
+                        this.analyser.smoothingTimeConstant = 0.8; this.analyser.fftSize = 1024; this.mic.connect(this.analyser);
+                        this.dataArray = new Uint8Array(this.analyser.frequencyBinCount); this.isRunning = true; this.loop(0);
+                    }).catch(err => alert('❌ 無法存取麥克風，請檢查瀏覽器網址列左側的權限設定！'));
+                },
+                stop() {
+                    this.isRunning = false; if (this.reqId) cancelAnimationFrame(this.reqId); 
+                    if (this.stream) { this.stream.getTracks().forEach(track => track.stop()); this.stream = null; }
+                    if (this.audioCtx) { this.audioCtx.close(); this.audioCtx = null; }
+                    document.getElementById('sonic-start-btn').style.display = 'flex'; document.getElementById('sonic-ui').style.display = 'none'; this.updateUI(0); 
+                },
+                updateSettings() {
+                    this.sense = parseFloat(document.getElementById('sonic-sense-slider').value); document.getElementById('sonic-sense-val').innerText = this.sense.toFixed(1);
+                    this.threshold = parseInt(document.getElementById('sonic-th-slider').value); document.getElementById('sonic-th-val').innerText = this.threshold;
+                    this.enableCounter = document.getElementById('sonic-enable-counter').checked; document.getElementById('sonic-counter-area').style.display = this.enableCounter ? 'flex' : 'none';
+                },
+                resetCount() { this.count = 0; document.getElementById('sonic-count-val').innerText = this.count; },
+                loop(timestamp) {
+                    if (!this.isRunning) return; this.reqId = requestAnimationFrame((ts) => this.loop(ts));
+                    if ((app.data.isEcoMode && timestamp - this.lastSonicFrame < 33) || document.hidden) return;
+                    this.lastSonicFrame = timestamp; this.analyser.getByteFrequencyData(this.dataArray);
+                    let sum = 0; for (let i = 0; i < this.dataArray.length; i++) sum += (this.dataArray[i] * this.dataArray[i]);
+                    let rms = Math.sqrt(sum / this.dataArray.length); let db = Math.max(0, Math.round(rms * this.sense));
+                    this.updateUI(db); this.checkViolation(db);
+                },
+                updateUI(db) {
+                    document.getElementById('sonic-db-val').innerText = db; document.getElementById('sonic-progress').style.width = Math.min(100, db) + '%';
+                    const circle = document.getElementById('sonic-circle'), txt = document.getElementById('sonic-status-txt'), bar = document.getElementById('sonic-progress');
+                    const successColor = getComputedStyle(document.body).getPropertyValue('--success').trim(), warningColor = getComputedStyle(document.body).getPropertyValue('--warning').trim() || '#f39c12', dangerColor = getComputedStyle(document.body).getPropertyValue('--danger').trim();
+                    if (db < 60) { circle.style.borderColor = successColor; bar.style.background = successColor; txt.style.color = successColor; txt.innerText = '🟢 音量正常'; } 
+                    else if (db >= 60 && db < 80) { circle.style.borderColor = warningColor; bar.style.background = warningColor; txt.style.color = warningColor; txt.innerText = '🟡 稍微吵雜'; } 
+                    else { circle.style.borderColor = dangerColor; bar.style.background = dangerColor; txt.style.color = dangerColor; txt.innerText = '🔴 數值超標！'; }
+                },
+                checkViolation(db) {
+                    if (!this.enableCounter) return;
+                    if (db >= this.threshold && !this.isViolating) { this.count++; document.getElementById('sonic-count-val').innerText = this.count; this.isViolating = true; } 
+                    else if (db < this.threshold - 3) { this.isViolating = false; }
+                }
+            },
+
+            bookmarks: {
+                closeMenu() { const menu = document.getElementById('bookmark-menu'); menu.classList.remove('active'); menu.style.display = 'none'; },
+                positionMenu() { const menu = document.getElementById('bookmark-menu'); const rect = document.getElementById('btn-bookmarks').getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px'; menu.style.top = Math.max(8, rect.bottom + 8) + 'px'; },
+                toggleMenu(e) {
+                    e.stopPropagation(); const menu = document.getElementById('bookmark-menu');
+                    if (menu.classList.contains('active')) return this.closeMenu();
+                    this.renderMenu(); menu.style.display = 'flex'; menu.classList.add('active'); this.positionMenu();
+                },
+                renderMenu() {
+                    const menu = document.getElementById('bookmark-menu'); menu.replaceChildren();
+                    if (!app.data.bookmarks.length) { menu.textContent = '請至設定新增網址'; return; }
+                    app.data.bookmarks.forEach(bm => {
+                        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bookmark-item';
+                        btn.innerHTML = `<svg class="svg-icon" viewBox="0 0 24 24" style="width:20px;height:20px"><use href="#icon-globe"></use></svg><span></span>`;
+                        btn.querySelector('span').textContent = bm.title; btn.title = bm.title;
+                        btn.onclick = () => { this.closeMenu(); app.openIframeApp('win-' + bm.id, bm.title, '<svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-globe"></use></svg>', bm.url, 800, 600, false); };
+                        menu.appendChild(btn);
+                    });
+                },
+                renderSettings() {
+                    const list = document.getElementById('bookmark-settings-list'); list.innerHTML = '';
+                    app.data.bookmarks.forEach(bm => {
+                        const row = document.createElement('div'); row.className = 'setting-row'; row.style.background = 'var(--clock-bg)'; row.style.borderRadius = '10px'; row.style.padding = '10px 15px';
+                        row.innerHTML = `<div style="display: flex; flex-direction: column; overflow: hidden; max-width: 80%;"><span style="font-weight: bold; color: var(--accent);">${escapeHTML(bm.title)}</span><span style="font-size: 0.75rem; color: var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHTML(bm.url)}</span></div><button class="btn-delete" onclick="app.bookmarks.remove('${bm.id}')"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-x"></use></svg></button>`;
+                        list.appendChild(row);
+                    });
+                },
+                add() {
+                    const title = document.getElementById('new-bm-title').value.trim(); let url = document.getElementById('new-bm-url').value.trim();
+                    if(!title || !url) return alert('網站名稱與網址都要填寫喔！');
+                    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+                    app.data.bookmarks.push({ id: 'bm-' + Date.now(), title, url }); this.save(); this.renderSettings(); document.getElementById('new-bm-title').value = ''; document.getElementById('new-bm-url').value = '';
+                },
+                remove(id) { app.data.bookmarks = app.data.bookmarks.filter(bm => bm.id !== id); this.save(); this.renderSettings(); },
+                save() { localStorage.setItem('bookmarks', JSON.stringify(app.data.bookmarks)); }
+            },
+
+            p2p: {
+                peer: null, peerId: null,
+                init() {
+                    this.peer = new Peer();
+                    this.peer.on('open', (id) => { this.peerId = id; document.getElementById('peer-status').textContent = `🟢 P2P 服務已啟動`; this.generateQR(id); });
+                    this.peer.on('connection', (conn) => { conn.on('data', (data) => { if (data.type === 'submit_homework') app.p2p.renderNewHomework(data); }); });
+                },
+                generateQR(id) {
+                    const currentDir = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+                    const clientUrl = `${currentDir}client.html?roomId=${id}`;
+                    const qrBox = document.getElementById('qrcode-box'); qrBox.innerHTML = ''; 
+                    new QRCode(qrBox, { text: clientUrl, width: 100, height: 100, colorDark : "#000000", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.H });
+                    qrBox.style.cursor = 'pointer'; qrBox.title = '點擊放大 QR Code';
+                    qrBox.onclick = () => {
+                        const modal = document.createElement('div'); modal.style = "position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.85); z-index:999999; display:flex; justify-content:center; align-items:center; flex-direction:column; gap:20px; cursor:pointer;"; modal.onclick = () => modal.remove();
+                        const bigQr = document.createElement('div'); bigQr.style = "background:white; padding:30px; border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,0.5);"; new QRCode(bigQr, { text: clientUrl, width: 350, height: 350, correctLevel: QRCode.CorrectLevel.H });
+                        const hint = document.createElement('div'); hint.textContent = '請學生掃描上方 QR Code，點擊螢幕任意處關閉'; hint.style = "color:white; font-size:1.2rem; font-weight:bold;";
+                        modal.appendChild(bigQr); modal.appendChild(hint); document.body.appendChild(modal);
+                    };
+                },
+                renderNewHomework(data) {
+                    const grid = document.getElementById('homework-grid'); const card = document.createElement('div');
+                    card.style = "background: var(--panel-bg); border: 1px solid var(--window-border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 5px; align-items: center; position: relative; transition: 0.3s; box-shadow: 0 4px 8px rgba(0,0,0,0.1); align-self: start;";
+                    card.onmouseover = () => { card.style.transform = 'translateY(-3px)'; card.style.borderColor = 'var(--success)'; }; card.onmouseout = () => { card.style.transform = 'translateY(0)'; card.style.borderColor = 'var(--window-border)'; };
+                    
+                    const topSection = document.createElement('div'); topSection.style = "display: flex; flex-direction: column; align-items: center; width: 100%; cursor: pointer;"; topSection.onclick = () => { app.p2p.openHomeworkViewer(data.author, data.image); };
+                    const img = document.createElement('img'); img.src = data.image; img.style = "width: 100%; height: 80px; object-fit: contain; border-radius: 5px; background: white; border: 1px dashed var(--clock-bg);";
+                    const name = document.createElement('span'); name.style = "font-size: 0.8rem; font-weight: bold; color: var(--text-main); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 100%; margin-top: 5px;"; name.textContent = `👤 ${data.author}`;
+                    topSection.appendChild(img); topSection.appendChild(name); card.appendChild(topSection);
+
+                    const actionContainer = document.createElement('div'); actionContainer.style = "display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: 5px;";
+                    if (data.audio) {
+                        const audioBtn = document.createElement('button'); audioBtn.innerHTML = "▶ 播放錄音"; audioBtn.title = "播放 / 暫停音訊";
+                        audioBtn.style = "font-size: 0.75rem; padding: 6px; border-radius: 6px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); cursor: pointer; font-weight: bold; transition: 0.2s; width: 100%;";
+                        audioBtn.onmouseover = () => { if(audioBtn.innerHTML.includes("▶")) audioBtn.style.background = 'var(--clock-bg)'; }; audioBtn.onmouseout = () => { if(audioBtn.innerHTML.includes("▶")) audioBtn.style.background = 'var(--panel-bg)'; };
+                        const audio = new Audio(data.audio);
+                        audioBtn.onclick = (e) => { e.stopPropagation(); if (audio.paused) { audio.play(); audioBtn.innerHTML = "⏸ 暫停錄音"; audioBtn.style.background = "var(--success)"; audioBtn.style.color = "white"; audioBtn.style.borderColor = "var(--success)"; } else { audio.pause(); audioBtn.innerHTML = "▶ 播放錄音"; audioBtn.style.background = "var(--panel-bg)"; audioBtn.style.color = "var(--text-main)"; audioBtn.style.borderColor = "var(--window-border)"; } };
+                        audio.onended = () => { audioBtn.innerHTML = "▶ 播放錄音"; audioBtn.style.background = "var(--panel-bg)"; audioBtn.style.color = "var(--text-main)"; audioBtn.style.borderColor = "var(--window-border)"; };
+                        actionContainer.appendChild(audioBtn);
+                    }
+                    const downloadBtn = document.createElement('button'); downloadBtn.innerHTML = "📥 下載作業"; downloadBtn.title = "一鍵下載圖片與錄音";
+                    downloadBtn.style = "font-size: 0.75rem; padding: 6px; border-radius: 6px; border: none; background: var(--success); color: white; cursor: pointer; font-weight: bold; transition: 0.2s; width: 100%; box-shadow: 0 2px 5px rgba(0,0,0,0.1);";
+                    downloadBtn.onmouseover = () => { downloadBtn.style.transform = 'translateY(-2px)'; downloadBtn.style.boxShadow = '0 4px 8px rgba(0,0,0,0.15)'; }; downloadBtn.onmouseout = () => { downloadBtn.style.transform = 'translateY(0)'; downloadBtn.style.boxShadow = '0 2px 5px rgba(0,0,0,0.1)'; };
+                    downloadBtn.onclick = (e) => { e.stopPropagation(); if (data.image) { const aImg = document.createElement('a'); aImg.href = data.image; aImg.download = `${data.author}_作業圖片.png`; document.body.appendChild(aImg); aImg.click(); document.body.removeChild(aImg); } if (data.audio) { setTimeout(() => { const aAudio = document.createElement('a'); aAudio.href = data.audio; aAudio.download = `${data.author}_錄音檔.webm`; document.body.appendChild(aAudio); aAudio.click(); document.body.removeChild(aAudio); }, 300); } };
+                    actionContainer.appendChild(downloadBtn); card.appendChild(actionContainer);
+                    const deleteBtn = document.createElement('button'); deleteBtn.innerHTML = '<svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-x"></use></svg>';
+                    deleteBtn.style = "position: absolute; top: -8px; right: -8px; background: var(--danger); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 10;";
+                    deleteBtn.onclick = (e) => { e.stopPropagation(); card.style.transform = 'scale(0)'; setTimeout(() => card.remove(), 200); };
+                    card.appendChild(deleteBtn); grid.insertBefore(card, grid.firstChild);
+                    if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(`收到來自 ${data.author} 的作業`)); }
+                },
+                openHomeworkViewer(author, imgSrc) {
+                    const winId = 'hw-view-' + Date.now(); const win = document.createElement('div');
+                    win.className = 'os-window active'; win.id = winId; win.style.width = '700px'; win.style.height = '500px'; win.style.top = '10vh'; win.style.left = '10vw'; win.style.zIndex = ++app.data.zIndexCounter;
+                    win.innerHTML = `<div class="window-header drag-handle"><span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-antenna"></use></svg>${escapeHTML(author)} 的作業</span><div class="header-actions"><button class="btn-zoom" onclick="document.getElementById('${winId}').remove()" title="關閉"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><use href="#icon-x"></use></svg></button></div></div><div class="window-content" style="padding: 0; display: flex; justify-content: center; align-items: center; background: #fff; overflow: auto;"><img src="${imgSrc}" style="max-width: 100%; max-height: 100%; object-fit: contain;"></div><div class="resize-handle"></div>`;
+                    document.getElementById('desktop').appendChild(win); app.makeWindowInteractive(win); app.saveWindowStates();
+                }
+            },
+
+            init() {
+                if (this.data.isSmallUI) document.body.setAttribute('data-ui-scale', 'small');
+                if (this.data.autoHideTopBar) { document.body.setAttribute('data-autohide', 'true'); document.getElementById('top-trigger').style.display = 'block'; }
+                if (this.data.isEcoMode) document.body.classList.add('eco-mode');
+
+                document.getElementById('top-trigger').addEventListener('mouseenter', () => { if(this.data.autoHideTopBar) document.getElementById('top-bar').classList.add('peek'); });
+                document.getElementById('top-bar').addEventListener('mouseleave', () => { if(this.data.autoHideTopBar) document.getElementById('top-bar').classList.remove('peek'); });
+                document.getElementById('top-trigger').addEventListener('touchstart', (e) => { if(this.data.autoHideTopBar) { e.preventDefault(); document.getElementById('top-bar').classList.add('peek'); } }, {passive: false});
+
+                const closeTopBarIfOutside = (e) => {
+                    const topBar = document.getElementById('top-bar'); const trigger = document.getElementById('top-trigger');
+                    if(this.data.autoHideTopBar && topBar.classList.contains('peek')) { if (!topBar.contains(e.target) && e.target !== trigger) topBar.classList.remove('peek'); }
+                };
+                document.addEventListener('touchstart', closeTopBarIfOutside, {passive: true}); document.addEventListener('mousedown', closeTopBarIfOutside);
+
+                document.addEventListener('click', (e) => {
+                    const menu = document.getElementById('bookmark-menu'); const btn = document.getElementById('btn-bookmarks');
+                    if (menu && menu.classList.contains('active') && !menu.contains(e.target) && !btn.contains(e.target)) { this.bookmarks.closeMenu(); }
+                });
+
+                window.addEventListener('resize', () => { if(document.getElementById('bookmark-menu').classList.contains('active')) this.bookmarks.positionMenu(); });
+                document.getElementById('main-dock').addEventListener('scroll', () => this.bookmarks.closeMenu());
+                document.addEventListener('keydown', e => { if(e.key === 'Escape') { if(document.getElementById('settings-modal').style.display==='flex') this.closeSettings(); else if(this.drawingBoard.isActive) this.drawingBoard.setActive(false); this.bookmarks.closeMenu(); } });
+                this.loadWindowStates(); this.initAllInteractiveWindows(); this.loadSettings(); this.renderExams();
+                this.initClockObserver(); this.initAudioPlayer(); this.preloadGif(); this.updateDockIndicators();
+                
+                this.p2p.init();
+                setInterval(() => this.tick(), 100); this.tick();
+                this.meteor.schedule();
+            },
+
+            initAllInteractiveWindows() { document.querySelectorAll('.os-window').forEach(win => { this.makeWindowInteractive(win); }); },
+
+            makeWindowInteractive(win) {
+                const handle = win.querySelector('.drag-handle'), resizer = win.querySelector('.resize-handle');
+                let isDragging = false, isResizing = false, offsetX, offsetY, startW, startH, startX, startY;
+                const getEventPos = (e) => e.touches && e.touches.length > 0 ? e.touches[0] : e;
+                const startDrag = (e) => {
+                    if(e.target.closest('.btn-zoom') || e.target.tagName.toLowerCase() === 'input' || e.target.tagName.toLowerCase() === 'textarea' || e.target.tagName.toLowerCase() === 'button') return;
+                    isDragging = true; const pos = getEventPos(e); offsetX = pos.clientX - win.offsetLeft; offsetY = pos.clientY - win.offsetTop;
+                    win.style.zIndex = ++this.data.zIndexCounter; document.body.classList.add('is-dragging'); this.saveWindowStates();
+                };
+                const startResize = (e) => {
+                    isResizing = true; startW = win.offsetWidth; startH = win.offsetHeight; const pos = getEventPos(e); startX = pos.clientX; startY = pos.clientY;
+                    win.style.zIndex = ++this.data.zIndexCounter; document.body.classList.add('is-dragging'); e.stopPropagation(); this.saveWindowStates();
+                };
+                if (handle) { handle.addEventListener('mousedown', startDrag); handle.addEventListener('touchstart', startDrag, {passive: true}); }
+                if (resizer) { resizer.addEventListener('mousedown', startResize); resizer.addEventListener('touchstart', startResize, {passive: true}); }
+                const onMove = (e) => {
+                    if (!isDragging && !isResizing) return;
+                    if (e.type === 'touchmove') e.preventDefault();
+                    const pos = getEventPos(e);
+                    if (isDragging) { 
+                        let targetLeft = pos.clientX - offsetX, targetTop = pos.clientY - offsetY; const snap = 15, deskW = document.getElementById('desktop').clientWidth, deskH = document.getElementById('desktop').clientHeight;
+                        if (Math.abs(targetLeft) < snap) targetLeft = 0; if (Math.abs(targetTop) < snap) targetTop = 0;
+                        if (Math.abs(targetLeft + win.offsetWidth - deskW) < snap) targetLeft = deskW - win.offsetWidth;
+                        if (Math.abs(targetTop + win.offsetHeight - deskH) < snap) targetTop = deskH - win.offsetHeight;
+                        win.style.left = targetLeft + 'px'; win.style.top = Math.max(0, targetTop) + 'px'; 
+                    }
+                    if (isResizing) { win.style.width = Math.max(220, startW + pos.clientX - startX) + 'px'; win.style.height = Math.max(120, startH + pos.clientY - startY) + 'px'; }
+                };
+                const onEnd = () => { let changed = isDragging || isResizing; isDragging = false; isResizing = false; document.body.classList.remove('is-dragging'); if(changed) this.saveWindowStates(); };
+                document.addEventListener('mousemove', onMove); document.addEventListener('touchmove', onMove, {passive: false});
+                document.addEventListener('mouseup', onEnd); document.addEventListener('touchend', onEnd);
+                win.addEventListener('mousedown', () => { win.style.zIndex = ++this.data.zIndexCounter; this.saveWindowStates(); });
+                win.addEventListener('touchstart', () => { win.style.zIndex = ++this.data.zIndexCounter; this.saveWindowStates(); }, {passive: true});
+            },
+
+            openRandomSelection() {
+                const id = 'win-random-selection'; const existing = document.getElementById(id);
+                if (existing) { if (!existing.classList.contains('active')) this.toggleWindow(id); else existing.style.zIndex = ++this.data.zIndexCounter; return; }
+                const desk = document.getElementById('desktop');
+                this.openIframeApp(id, '隨機選號 · 命運召喚所', '<svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-random"></use></svg>', 'https://sherlock0602.github.io/Random-Selection/', Math.min(1280, Math.max(220, desk.clientWidth - 24)), Math.min(800, Math.max(120, desk.clientHeight - 24)));
+                const win = document.getElementById(id); win.style.left = '12px'; win.style.top = '12px'; this.saveWindowStates();
+            },
+            openIframeApp(id, title, iconStr, url, defaultWidth = 450, defaultHeight = 400, showInDock = true) {
+                try { const parsed = new URL(url); if(!['http:', 'https:'].includes(parsed.protocol)) throw Error(); url = parsed.href; } catch { alert('僅支援有效的 HTTP 或 HTTPS 網址'); return; }
+                if (document.getElementById(id)) {
+                    if (!document.getElementById(id).classList.contains('active')) this.toggleWindow(id); else document.getElementById(id).style.zIndex = ++this.data.zIndexCounter; return;
+                }
+                const win = document.createElement('div');
+                win.className = 'os-window active'; win.id = id; win.style.width = defaultWidth + 'px'; win.style.height = defaultHeight + 'px'; win.style.top = '100px'; win.style.left = '100px'; win.style.zIndex = ++this.data.zIndexCounter;
+                win.innerHTML = `<div class="window-header drag-handle"><span class="window-title">${iconStr} ${escapeHTML(title)}</span><div class="header-actions"><button class="btn-zoom" onclick="app.toggleWindow('${id}')" title="隱藏視窗"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><use href="#icon-x"></use></svg></button></div></div><div class="window-content" style="padding: 0;"><iframe title="${escapeHTML(title)}" allow="camera; microphone; fullscreen; display-capture; autoplay" style="width: 100%; height: 100%; border: none;"></iframe></div><div class="resize-handle"></div>`;
+                const frame = win.querySelector('iframe'); frame.src = url;
+                const external = document.createElement('button'); external.className = 'btn-zoom'; external.textContent = '↗'; external.title = '在新分頁開啟'; external.setAttribute('aria-label', external.title); external.onclick = () => window.open(url, '_blank', 'noopener,noreferrer'); win.querySelector('.header-actions').prepend(external);
+                document.getElementById('desktop').appendChild(win); this.makeWindowInteractive(win);
+                if (showInDock) {
+                    let btn = document.querySelector(`.dock-btn[data-target="${id}"]`);
+                    if (!btn) { btn = document.createElement('button'); btn.className = 'dock-btn is-open'; btn.setAttribute('data-target', id); btn.onclick = () => this.toggleWindow(id); btn.title = title; btn.innerHTML = iconStr; const dock = document.getElementById('main-dock'); dock.insertBefore(btn, dock.children[dock.children.length - 4]); }
+                }
+                this.saveWindowStates(); this.updateDockIndicators();
+            },
+
+            updateDockIndicators() {
+                document.querySelectorAll('.dock-btn[data-target]').forEach(btn => {
+                    const targetId = btn.getAttribute('data-target'); const win = document.getElementById(targetId);
+                    if (win && win.classList.contains('active')) btn.classList.add('is-open'); else btn.classList.remove('is-open');
+                });
+            },
+
+            toggleWindow(id) {
+                const win = document.getElementById(id); if(!win) return;
+                if (win.classList.contains('active')) {
+                    win.classList.remove('active'); if (id === 'win-sonichud') app.sonicHUD.stop();
+                    const iframe = win.querySelector('iframe'); if (id !== 'win-random-selection' && iframe && iframe.src && iframe.src !== 'about:blank') { iframe.setAttribute('data-src', iframe.src); iframe.src = 'about:blank'; }
+                } else { 
+                    win.classList.add('active'); win.style.zIndex = ++this.data.zIndexCounter; 
+                    const iframe = win.querySelector('iframe'); if (iframe && iframe.hasAttribute('data-src')) { iframe.src = iframe.getAttribute('data-src'); iframe.removeAttribute('data-src'); }
+                }
+                this.updateDockIndicators(); this.saveWindowStates();
+            },
+            
+            toggleFullscreen() { if (!document.fullscreenElement) { (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement).catch(()=>{}); } else { document.exitFullscreen(); } },
+
+            drawingBoard: {
+                isActive:false, ctx:null, previewCtx:null, laserCtx:null, pointer:null, last:null, tool:'pen', color:'#ff003c', size:4, sizes:{pen:4,highlighter:24,eraser:64}, pages:[], pageIndex:0, selected:null, laserPoints:[], laserRAF:0, maxPages:20,
+                get page(){return this.pages[this.pageIndex];},
+                el(id){return document.getElementById(this.prefix?this.prefix+'-'+id:id);},
+                storageKey(key){return this.prefix?key+'-'+this.prefix:key;},
+                visible(){return this.isActive&&(this.prefix||!document.body.classList.contains('split-board-mode'));},
+                makePage(bg='transparent',guide='none',spacing=32){return {bg,guide,spacing,strokes:[],view:{x:0,y:0,z:1},images:[]};},
+                init() {
+                    const c=this.el('drawing-canvas');
+                    this.pointers=new Map();this.rings=new Map();this.laserTracks=new Map();this.batch=[];this.batchBase=null;this.inkRAF=0;this.panGesture=null;
+                    this.ctx=c.getContext('2d'); this.previewCtx=this.el('drawing-preview').getContext('2d'); this.laserCtx=this.el('drawing-laser').getContext('2d');
+                    let bg=this.prefix?'dark':'transparent',guide='none';try{bg=localStorage.getItem(this.storageKey('drawingBackgroundV32'))||bg;guide=localStorage.getItem(this.storageKey('drawingGuideV33'))||guide;}catch{}
+                    if(bg==='grid'||bg==='lines'){guide=bg;bg='paper';}
+                    if(!['transparent','dark','green','paper','white'].includes(bg))bg='transparent';if(!['none','grid','lines'].includes(guide))guide='none';
+                    this.pages.push(this.makePage(bg,guide)); this.resize(); this.renderPage();
+                    try{const saved=localStorage.getItem(this.storageKey('drawingInkColorV34'));if(/^#[0-9a-f]{6}$/i.test(saved||''))this.color=saved.toLowerCase();}catch{} this.syncColor();
+                    this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(c.parentElement);
+                    c.addEventListener('wheel',e=>{if(!this.visible())return;e.preventDefault();if(this.pointers.size)return;this.zoomBy(Math.exp(-Math.max(-250,Math.min(250,e.deltaY))*.0025),this.getPos(e));},{passive:false});
+                    c.addEventListener('contextmenu',e=>{if(this.visible())e.preventDefault();});
+                    c.addEventListener('pointerdown',e=>{
+                        if(!this.visible()||this.pointers.has(e.pointerId)||(e.pointerType==='mouse'&&![0,1].includes(e.button)))return;
+                        this.closeMore();e.preventDefault();
+                        const screen=this.getPos(e),tool=e.button===1?'pan':this.tool;
+                        if(tool==='pan'&&[...this.pointers.values()].some(st=>st.tool!=='pan'))return;
+                        if(tool!=='pan'&&[...this.pointers.values()].some(st=>st.tool==='pan'))return;
+                        const p=tool==='laser'||tool==='pan'?screen:this.toWorld(screen),st={id:e.pointerId,tool,color:this.color,size:this.size,first:p,last:p,end:p,path:new Path2D(),moved:false,bounds:{minX:p.x,minY:p.y,maxX:p.x,maxY:p.y}};
+                        try{c.setPointerCapture(e.pointerId);}catch{}this.pointers.set(e.pointerId,st);
+                        if(st.tool==='pan'){this.clearLaser();this.hideCursor();this.rebasePan();return;}
+                        if(st.tool==='image'){this.selectAt(p);st.image=this.selected;if([...this.pointers.values()].some(o=>o!==st&&o.image&&o.image===st.image))st.image=null;return;}
+                        if(st.tool==='laser'){this.addLaser(p,true,e.timeStamp,st.id);return;}
+                        if(!this.batchBase){if(this.inkRAF){cancelAnimationFrame(this.inkRAF);this.inkRAF=0;this.replayInk();}this.batchBase=this.copyInk();}
+                        st.path.moveTo(p.x,p.y);this.batch.push(st);this.scheduleInk();if(st.tool==='eraser')this.showCursor(screen,st.id,st.size*this.page.view.z);
+                    });
+                    c.addEventListener('pointermove',e=>{
+                        if(!this.visible())return;const st=this.pointers.get(e.pointerId),p=this.getPos(e);
+                        if(!st){if(e.pointerType==='mouse'){if(this.tool==='eraser')this.showCursor(p,e.pointerId,this.size*this.page.view.z);else if(this.tool==='laser')this.addLaser(p,true,e.timeStamp,e.pointerId,true);}return;}
+                        e.preventDefault();if(st.tool==='pan'){st.last=p;this.updatePan();return;}
+                        for(const sample of this.samples(e)){const q=this.getPos(sample);this.moveStroke(st,st.tool==='laser'?q:this.toWorld(q),sample.timeStamp);}
+                        if(st.tool==='eraser')this.showCursor(p,st.id,st.size*this.page.view.z);
+                    });
+                    for(const name of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(name,e=>{
+                        const st=this.pointers.get(e.pointerId);if(st){if(name==='pointerup'&&st.tool!=='pan'){const p=this.getPos(e);this.moveStroke(st,st.tool==='laser'?p:this.toWorld(p),e.timeStamp);}this.finishPointer(st.id);}
+                        if(e.pointerType!=='mouse'||name!=='pointerup')this.hideCursor(e.pointerId);
+                    });
+                    c.addEventListener('pointerleave',e=>this.hideCursor(e.pointerId));window.addEventListener('blur',()=>{this.finish();this.hideCursor();this.clearLaser();});
+                },
+                rect(){const r=this.ctx.canvas.getBoundingClientRect();if(r.width&&r.height)this.lastRect=r;return r.width&&r.height?r:this.lastRect||r;},
+                getPos(e){const r=this.rect();return {x:e.clientX-r.left,y:e.clientY-r.top};},
+                toWorld(p){const v=this.page.view;return{x:(p.x-v.x)/v.z,y:(p.y-v.y)/v.z};},
+                toggleMore(){const t=this.el('drawing-toolbar'),row=this.el('drawing-more-row'),btn=this.el('drawing-more-btn');if(t.classList.contains('board-collapsed'))this.toggleCompact();row.hidden=!row.hidden;btn.setAttribute('aria-expanded',String(!row.hidden));this.el('drawing-image-controls').hidden=!row.hidden||this.tool!=='image';},
+                closeMore(){const row=this.el('drawing-more-row');if(row){row.hidden=true;this.el('drawing-more-btn').setAttribute('aria-expanded','false');this.el('drawing-image-controls').hidden=this.tool!=='image';}},
+                toggleCompact(){const t=this.el('drawing-toolbar'),b=this.el('drawing-collapse-btn'),collapsed=t.classList.toggle('board-collapsed');this.closeMore();b.textContent=collapsed?'⌃':'⌄';b.title=collapsed?'展開工具列':'收合工具列';b.setAttribute('aria-label',b.title);},
+                rebasePan(){const pts=[...this.pointers.values()].filter(st=>st.tool==='pan').slice(0,2).map(st=>st.last);if(!pts.length){this.panGesture=null;return;}const center=pts.length===2?this.midpoint(pts[0],pts[1]):pts[0],distance=pts.length===2?Math.max(12,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)):1;this.panGesture={center,distance,anchor:this.toWorld(center),zoom:this.page.view.z,count:pts.length};},
+                updatePan(){const g=this.panGesture,pts=[...this.pointers.values()].filter(st=>st.tool==='pan').slice(0,2).map(st=>st.last);if(!g||!pts.length)return;if(pts.length!==g.count){this.rebasePan();return;}const center=pts.length===2?this.midpoint(pts[0],pts[1]):pts[0],distance=pts.length===2?Math.max(12,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)):1,z=Math.max(.2,Math.min(4,g.zoom*distance/g.distance));Object.assign(this.page.view,{x:center.x-g.anchor.x*z,y:center.y-g.anchor.y*z,z});this.viewChanged();},
+                zoomBy(factor,anchor){if(!this.page||!this.visible())return;this.finish();const r=this.rect(),p=anchor||{x:r.width/2,y:r.height/2},world=this.toWorld(p),z=Math.max(.2,Math.min(4,this.page.view.z*factor));Object.assign(this.page.view,{x:p.x-world.x*z,y:p.y-world.y*z,z});this.viewChanged();},
+                resetView(){if(!this.page)return;this.finish();Object.assign(this.page.view,{x:0,y:0,z:1});this.viewChanged();},
+                viewChanged(){this.clearLaser();this.hideCursor();this.renderBackground();this.renderImages();this.el('drawing-zoom-level').textContent=Math.round(this.page.view.z*100)+'%';this.scheduleInk();},
+                showCursor(p,id,size){if(!this.visible())return;let el=this.rings.get(id);if(!el){el=document.createElement('div');el.className='board-eraser-ring';el.setAttribute('aria-hidden','true');this.ctx.canvas.parentElement.appendChild(el);this.rings.set(id,el);}el.style.width=el.style.height=size+'px';el.style.left=p.x+'px';el.style.top=p.y+'px';el.hidden=false;},
+                hideCursor(id){if(!this.rings)return;if(id===undefined){for(const el of this.rings.values())el.remove();this.rings.clear();}else{this.rings.get(id)?.remove();this.rings.delete(id);}},
+                samples(e){let list=[];try{list=e.getCoalescedEvents?.()||[];}catch{}const last=list.at(-1);return last&&last.clientX===e.clientX&&last.clientY===e.clientY?list:[...list,e];},
+                midpoint(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};},
+                moveStroke(st,p,stamp){
+                    if(Math.hypot(p.x-st.last.x,p.y-st.last.y)<.01)return;
+                    if(st.tool==='image'){if(st.image){st.image.x+=p.x-st.last.x;st.image.y+=p.y-st.last.y;this.renderImages();}}
+                    else if(st.tool==='laser')this.addLaser(p,false,stamp,st.id);
+                    else{const end=this.midpoint(st.last,p);st.path.quadraticCurveTo(st.last.x,st.last.y,end.x,end.y);st.end=end;st.moved=true;const b=st.bounds;b.minX=Math.min(b.minX,p.x);b.minY=Math.min(b.minY,p.y);b.maxX=Math.max(b.maxX,p.x);b.maxY=Math.max(b.maxY,p.y);this.scheduleInk();}
+                    st.last=p;
+                },
+                drawStroke(st){const ctx=this.ctx,v=this.page.view,r=this.viewportSize||this.rect(),b=st.bounds,pad=st.size/2+2;if(b&&(b.maxX+pad< -v.x/v.z||b.minX-pad>(r.width-v.x)/v.z||b.maxY+pad< -v.y/v.z||b.minY-pad>(r.height-v.y)/v.z))return;ctx.save();ctx.translate(v.x,v.y);ctx.scale(v.z,v.z);ctx.globalAlpha=st.tool==='highlighter'?.4:1;ctx.globalCompositeOperation=st.tool==='eraser'?'destination-out':'source-over';ctx.strokeStyle=ctx.fillStyle=st.tool==='eraser'?'#000':st.color;ctx.lineWidth=st.size;ctx.lineCap='round';ctx.lineJoin='round';if(st.moved){const path=new Path2D(st.path);path.lineTo(st.last.x,st.last.y);ctx.stroke(path);}else{ctx.beginPath();ctx.arc(st.first.x,st.first.y,st.size/2,0,Math.PI*2);ctx.fill();}ctx.restore();},
+                scheduleInk(){if(!this.inkRAF)this.inkRAF=requestAnimationFrame(()=>{this.inkRAF=0;this.renderInkBatch();});},
+                replayInk(){if(!this.ctx||!this.page)return;this.wipe(this.ctx);const strokes=this.page.strokes;let start=0;for(let i=strokes.length-1;i>=0;i--)if(strokes[i].tool==='clear'){start=i+1;break;}for(let i=start;i<strokes.length;i++)this.drawStroke(strokes[i]);},
+                renderInkBatch(){if(this.batchBase){this.restoreInk(this.batchBase);for(const st of this.batch)this.drawStroke(st);}else this.replayInk();},
+                commitInkBatch(){if(!this.batchBase)return;if(this.inkRAF)cancelAnimationFrame(this.inkRAF);this.inkRAF=0;this.restoreInk(this.batchBase);for(const st of this.batch){this.page.strokes.push(st);this.drawStroke(st);}this.batch=[];this.batchBase=null;},
+                finishPointer(id){const st=this.pointers.get(id);if(!st)return;this.pointers.delete(id);const c=this.ctx.canvas;try{if(c.hasPointerCapture(id))c.releasePointerCapture(id);}catch{}if(st.tool==='pan'){this.rebasePan();return;}if(st.tool!=='image'&&st.tool!=='laser'&&!this.batch.some(o=>this.pointers.has(o.id)&&this.pointers.get(o.id)===o))this.commitInkBatch();},
+                finish(){if(!this.pointers)return;for(const id of [...this.pointers.keys()])this.finishPointer(id);this.commitInkBatch();},
+                wipe(ctx){if(!ctx)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.restore();},
+                copyInk(){const c=this.ctx.canvas,copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;copy.getContext('2d').drawImage(c,0,0);return copy;},
+                restoreInk(copy){this.wipe(this.ctx);if(!copy)return;const c=this.ctx.canvas;this.ctx.save();this.ctx.setTransform(1,0,0,1,0,0);this.ctx.drawImage(copy,0,0,c.width,c.height);this.ctx.restore();},
+                resize(){if(!this.ctx||!this.visible())return;const c=this.ctx.canvas,r=c.getBoundingClientRect();if(!r.width||!r.height)return;this.viewportSize={width:r.width,height:r.height};const dpr=Math.min(window.devicePixelRatio||1,2,Math.sqrt((this.prefix?1800000:4000000)/(r.width*r.height))),w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(c.width===w&&c.height===h&&this.scaled){this.renderImages();return;}
+                    this.finish();this.hideCursor();this.clearLaser();for(const ctx of [this.ctx,this.previewCtx,this.laserCtx]){ctx.canvas.width=w;ctx.canvas.height=h;ctx.setTransform(w/r.width,0,0,h/r.height,0,0);}this.scaled=true;this.replayInk();this.renderImages();
+                },
+                undo(){if(!this.ctx)return;this.finish();this.page.strokes.pop();this.replayInk();},
+                clear(){if(!this.ctx)return;this.finish();this.page.strokes.push({tool:'clear'});this.wipe(this.ctx);this.wipe(this.previewCtx);this.clearLaser();},
+                setTool(type){if(!['pen','highlighter','eraser','laser','image','pan'].includes(type))return;this.closeMore();this.finish();this.hideCursor();this.clearLaser();this.tool=type;(this.prefix?this.el('drawing-toolbar').closest('.student-board'):this.el('drawing-toolbar')).querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===type));this.ctx.canvas.dataset.tool=type;this.syncSize();this.renderImages();},
+                setColor(code){if(!/^#[0-9a-f]{6}$/i.test(code))return;this.finish();this.color=code.toLowerCase();if(['eraser','image','laser','pan'].includes(this.tool))this.setTool('pen');this.syncColor();try{localStorage.setItem(this.storageKey('drawingInkColorV34'),this.color);}catch{}},
+                syncColor(){let preset=false;this.el('drawing-toolbar').querySelectorAll('.color-btn').forEach(b=>{const match=b.getAttribute('onclick').includes(this.color);b.classList.toggle('active',match);preset||=match;});this.el('drawing-custom-color').value=this.color;this.el('drawing-custom-label').classList.toggle('active',!preset);},
+                syncSize(){const s=this.el('brush-slider'),l=this.el('brush-label'),v=this.el('brush-value');const enabled=this.tool in this.sizes;s.disabled=!enabled;s.min=this.tool==='eraser'?12:2;s.max=this.tool==='eraser'?200:50;this.size=this.sizes[this.tool]||4;s.value=this.size;l.textContent=this.tool==='eraser'?'擦除直徑':'筆寬';v.textContent=enabled?this.size+' px':'—';},
+                setSize(val){if(!(this.tool in this.sizes))return;this.finish();this.sizes[this.tool]=Math.max(this.tool==='eraser'?12:2,Math.min(this.tool==='eraser'?200:50,Number(val)||4));this.syncSize();this.hideCursor();},
+                setBackground(bg){if(bg==='grid'||bg==='lines')return this.setGuide(bg);if(!this.page||!['transparent','dark','green','paper','white'].includes(bg))return;this.page.bg=bg;this.renderBackground();try{localStorage.setItem(this.storageKey('drawingBackgroundV32'),bg);}catch{}},
+                setGuide(guide){if(!this.page||!['none','grid','lines'].includes(guide))return;this.page.guide=guide;this.renderBackground();try{localStorage.setItem(this.storageKey('drawingGuideV33'),guide);}catch{}},
+                setSpacing(v){if(!this.page)return;this.page.spacing=Math.max(16,Math.min(80,Number(v)||32));this.renderBackground();},
+                renderBackground(){if(!this.page)return;const b=this.el('drawing-bg-layer'),g=this.el('drawing-guides');b.dataset.bg=this.page.bg;g.dataset.guide=this.page.guide;g.dataset.bg=this.page.bg;const v=this.page.view,step=this.page.spacing*v.z;g.style.setProperty('--guide-size',step+'px');g.style.backgroundPosition=((v.x%step+step)%step)+'px '+((v.y%step+step)%step)+'px';this.el('drawing-bg').value=this.page.bg;this.el('drawing-guide').value=this.page.guide;this.el('drawing-spacing').value=this.page.spacing;this.el('drawing-spacing').disabled=false;},
+                renderPage(){this.renderBackground();this.renderImages();this.syncSize();this.el('drawing-zoom-level').textContent=Math.round(this.page.view.z*100)+'%';const s=this.el('drawing-page');s.replaceChildren(...this.pages.map((p,i)=>new Option('第 '+(i+1)+' 頁',String(i))));s.value=this.pageIndex;this.el('drawing-page-total').textContent='/ '+this.pages.length;this.el('drawing-prev').disabled=this.pageIndex===0;this.el('drawing-next').disabled=this.pageIndex===this.pages.length-1;this.el('drawing-add-page').disabled=this.pages.length>=this.maxPages;this.el('drawing-delete-page').disabled=this.pages.length===1;},
+                goPage(index){index=Number(index);if(!Number.isInteger(index)||index<0||index>=this.pages.length||index===this.pageIndex)return false;this.finish();this.clearLaser();this.hideCursor();this.pageIndex=index;this.selected=null;this.replayInk();this.renderPage();return true;},
+                addPage(){if(!this.ctx||this.pages.length>=this.maxPages)return false;this.pages.push(this.makePage(this.page.bg,this.page.guide,this.page.spacing));return this.goPage(this.pages.length-1);},
+                deletePage(){if(this.pages.length<=1||!confirm('確定刪除目前這一頁的筆跡與圖片？'))return;this.finish();this.clearLaser();this.hideCursor();for(const img of this.page.images)URL.revokeObjectURL(img.url);this.pages.splice(this.pageIndex,1);this.pageIndex=Math.min(this.pageIndex,this.pages.length-1);this.selected=null;this.replayInk();this.renderPage();},
+                imageBounds(img){const w=img.scale*img.unit,h=w/img.ratio;return {x:img.x-w/2,y:img.y-h/2,w,h};},
+                renderImages(){if(!this.page||!this.ctx)return;const layer=this.el('drawing-images');for(const child of [...layer.children])if(!this.page.images.some(i=>i.el===child))child.remove();for(const img of this.page.images){const b=this.imageBounds(img);if(img.el.parentNode!==layer)layer.appendChild(img.el);const v=this.page.view;Object.assign(img.el.style,{left:(b.x*v.z+v.x)+'px',top:(b.y*v.z+v.y)+'px',width:(b.w*v.z)+'px',height:(b.h*v.z)+'px'});img.el.classList.toggle('selected',this.tool==='image'&&img===this.selected);}
+                    const controls=this.el('drawing-image-controls');controls.hidden=this.tool!=='image'||!this.el('drawing-more-row').hidden;const zoom=this.el('drawing-image-zoom'),remove=this.el('drawing-image-delete');zoom.disabled=remove.disabled=!this.selected;if(this.selected)zoom.value=this.selected.scale;
+                },
+                selectAt(p){this.selected=[...this.page.images].reverse().find(img=>{const b=this.imageBounds(img);return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;})||null;this.renderImages();},
+                async importImages(input){const files=[...input.files];input.value='';if(!this.page||!files.length)return;const page=this.page;let failed=0;for(const file of files){if(!this.pages.includes(page))break;if(page.images.length>=12){failed++;continue;}if(!file.type.startsWith('image/')||file.size>25*1024*1024){failed++;continue;}const url=URL.createObjectURL(file),el=new Image();el.alt='匯入教材';el.draggable=false;try{await new Promise((resolve,reject)=>{el.onload=resolve;el.onerror=reject;el.src=url;});if(!this.pages.includes(page)||!el.naturalWidth||!el.naturalHeight||page.images.length>=12){URL.revokeObjectURL(url);continue;}const r=this.rect(),ratio=el.naturalWidth/el.naturalHeight,unit=Math.min(r.width,r.height),w=Math.min(r.width*.75,r.height*.75*ratio);const v=page.view,item={url,el,ratio,x:(r.width*.5-v.x)/v.z,y:(r.height*.45-v.y)/v.z,unit:unit/v.z,scale:Math.min(4,w/unit)};page.images.push(item);if(this.page===page){this.selected=item;this.closeMore();this.setTool('image');}}catch{URL.revokeObjectURL(url);failed++;}}if(failed)alert('部分圖片無法匯入。每頁最多 12 張，每張最多 25 MB，需為瀏覽器支援的圖片格式。');},
+                zoomImage(v){if(!this.selected)return;this.selected.scale=Math.max(.05,Math.min(4,Number(v)||.5));this.renderImages();},
+                deleteImage(){if(!this.selected||!confirm('移除選取的圖片？筆跡將保留。'))return;const i=this.page.images.indexOf(this.selected);if(i<0)return;URL.revokeObjectURL(this.selected.url);this.page.images.splice(i,1);this.selected=null;this.renderImages();},
+                addLaser(p,start=false,stamp=performance.now(),id=0,hover=false){
+                    const now=performance.now(),t=Number.isFinite(stamp)&&Math.abs(now-stamp)<2000?Math.min(now,stamp):now;
+                    let points=this.laserTracks.get(id);if(!points){points=[];this.laserTracks.set(id,points);}if(hover&&points.at(-1)?.hover)points.pop();points.push({...p,t,start,hover});if(points.length>800)points.splice(0,points.length-800);
+                    if(!this.laserRAF)this.laserRAF=requestAnimationFrame(t=>this.paintLaser(t));
+                },
+                paintLaser(t){
+                    this.laserRAF=0;const ctx=this.laserCtx;this.wipe(ctx);if(!this.visible()||this.tool!=='laser'){this.laserTracks.clear();return;}
+                    for(const [id,track] of this.laserTracks){const points=track.filter(p=>t-p.t<1100);if(!points.length){this.laserTracks.delete(id);continue;}this.laserTracks.set(id,points);
+                    // Group contiguous curves by age. A whole curve receives its glow at once, rather than a glowing dot at each event.
+                    const groups=[];let run=[],group=null;
+                    const emit=(from,control,to,stamp)=>{const band=Math.max(0,Math.min(15,Math.floor((1-(t-stamp)/1100)*16)));if(!group||group.band!==band){group={band,path:new Path2D()};group.path.moveTo(from.x,from.y);groups.push(group);}group.path.quadraticCurveTo(control.x,control.y,to.x,to.y);};
+                    const flush=()=>{group=null;if(run.length>1){let from=run[0];for(let i=1;i<run.length;i++){const control=run[i-1],to=this.midpoint(control,run[i]);emit(from,control,to,(control.t+run[i].t)/2);from=to;}const last=run.at(-1);emit(from,last,last,last.t);}run=[];group=null;};
+                    for(const p of points){if(p.start&&run.length)flush();run.push(p);}flush();
+                    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+                    for(const [width,color,opacity] of [[17,'#ff0039',.075],[11,'#ff1745',.16],[6,'#ff3157',.62],[2.4,'#ffe1e6',.92]]){ctx.lineWidth=width;ctx.strokeStyle=color;for(const g of groups){ctx.globalAlpha=(g.band+.5)/16*opacity;ctx.stroke(g.path);}}
+                    const p=points.at(-1);if(p){ctx.globalAlpha=Math.max(0,Math.min(1,1-(t-p.t)/1100));const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,17);glow.addColorStop(0,'#fff');glow.addColorStop(.19,'#fff');glow.addColorStop(.35,'#ff3358');glow.addColorStop(.65,'rgba(255,0,60,.25)');glow.addColorStop(1,'rgba(255,0,60,0)');ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,17,0,Math.PI*2);ctx.fill();}
+                    ctx.restore();}if(this.laserTracks.size)this.laserRAF=requestAnimationFrame(n=>this.paintLaser(n));
+                },
+                clearLaser(){if(this.laserRAF)cancelAnimationFrame(this.laserRAF);this.laserRAF=0;this.laserTracks?.clear();this.wipe(this.laserCtx);},
+                toggle(){this.setActive(!this.isActive);},
+                setActive(active){if(this.prefix)return;if(active===this.isActive)return;this.isActive=active;if(active){document.body.classList.add('drawing-mode');if(!this.ctx){const was=app.classroom.mode;app.classroom.mode=1;document.body.classList.remove('split-board-mode');this.init();app.classroom.mode=was;}app.classroom.show();}else{this.finish();this.hideCursor();this.clearLaser();this.closeMore();app.classroom.suspend();document.body.classList.remove('drawing-mode');}document.getElementById('btn-draw').classList.toggle('is-open',active);}
+            },
+
+            classroom:{
+                mode:1,boards:{},workspaces:{},
+                makeBoard(mode,index,workspace){
+                    const key=mode+'-'+index,prefix='student-'+key,main=app.drawingBoard,board={};
+                    for(const prop of Reflect.ownKeys(main)){const desc=Object.getOwnPropertyDescriptor(main,prop);if(typeof desc.value==='function'||desc.get)Object.defineProperty(board,prop,desc);}
+                    Object.assign(board,{prefix,isActive:true,ctx:null,previewCtx:null,laserCtx:null,tool:'pen',color:['#00e5ff','#ffff00','#ffffff','#39ff14'][index],size:4,sizes:{pen:4,highlighter:24,eraser:64},pages:[],pageIndex:0,selected:null,laserRAF:0,maxPages:20,scaled:false});this.boards[key]=board;
+                    const panel=document.createElement('section');panel.className='student-board';panel.style.setProperty('--student-color',['#74b9ff','#81c784','#b197fc','#eac277'][index]);
+                    const header=document.createElement('div');header.className='student-board-header';const title=document.createElement('span');title.textContent='學生 '+['A','B','C','D'][index];const optionsButton=document.createElement('button');optionsButton.type='button';optionsButton.textContent='⚙ 背景・頁面・圖片';optionsButton.setAttribute('aria-expanded','false');header.append(title,optionsButton);panel.append(header);
+                    const surface=document.createElement('div');surface.className='student-surface';panel.append(surface);
+                    const layerIds=['drawing-bg-layer','drawing-images','drawing-guides','drawing-canvas','drawing-preview','drawing-laser','drawing-eraser-cursor'];
+                    for(const id of layerIds){const node=document.getElementById(id).cloneNode(false);node.id=prefix+'-'+id;node.dataset.boardRole=id;surface.append(node);}
+                    const toolbar=document.getElementById('drawing-toolbar').cloneNode(true);const nodes=[toolbar,...toolbar.querySelectorAll('*')];for(const node of nodes){if(node.id){node.dataset.boardRole=node.id;node.id=prefix+'-'+node.id;}if(node.hasAttribute('for'))node.setAttribute('for',prefix+'-'+node.getAttribute('for'));for(const attr of ['onclick','oninput','onchange'])if(node.hasAttribute(attr)){let code=node.getAttribute(attr).replaceAll('app.drawingBoard',`app.classroom.boards['${key}']`).replace("getElementById('drawing-import')",`getElementById('${prefix}-drawing-import')`);node.setAttribute(attr,code);}}
+                    toolbar.setAttribute('aria-label','學生 '+['A','B','C','D'][index]+' 獨立工具列');toolbar.querySelector('[aria-label="關閉畫布"]')?.remove();
+                    toolbar.classList.remove('board-collapsed');const options=toolbar.querySelector('.board-more-row');options.hidden=true;toolbar.querySelector('.board-more-button').setAttribute('aria-expanded','false');const collapse=toolbar.querySelector('.board-collapse-button');collapse.textContent='⌄';collapse.title='收合工具列';collapse.setAttribute('aria-label','收合工具列');panel.append(toolbar);workspace.append(panel);
+                    const closeOptions=()=>board.closeMore();
+                    optionsButton.remove();
+                    options.querySelector('[data-tool="image"]').addEventListener('click',closeOptions);options.querySelector('input[type="file"]').addEventListener('change',closeOptions);
+                    // Image controls remain in the local toolbar, so dragging and scaling do not require the settings popover.
+                    board.init();board.setTool('pen');return board;
+                },
+                ensure(mode){if(this.workspaces[mode])return this.workspaces[mode];const ws=document.createElement('div');ws.className='split-workspace';ws.dataset.layout=mode;document.getElementById('split-board-root').append(ws);this.workspaces[mode]=ws;for(let i=0;i<mode;i++)this.makeBoard(mode,i,ws);return ws;},
+                suspend(){for(const board of Object.values(this.boards)){board.finish();board.hideCursor();board.clearLaser();board.closeMore();board.isActive=false;}for(const ws of Object.values(this.workspaces))ws.hidden=true;},
+                show(){const main=app.drawingBoard;document.body.classList.toggle('split-board-mode',this.mode!==1);document.getElementById('board-layout-select').value=String(this.mode);this.suspend();if(this.mode===1){main.resize();main.renderPage();return;}const ws=this.ensure(this.mode);ws.hidden=false;for(let i=0;i<this.mode;i++){const b=this.boards[this.mode+'-'+i];b.isActive=true;b.resize();b.renderPage();}},
+                setMode(mode){mode=Number(mode);if(![1,2,3,4].includes(mode))return;const main=app.drawingBoard;main.finish();main.hideCursor();main.clearLaser();main.closeMore();this.mode=mode;if(!main.isActive)main.setActive(true);else this.show();}
+            },
+
+            voiceAssistant: {
+                recognition:null, state:'idle',
+                noticeTimer:null,
+                show(state,feedback) {
+                    this.state=state;
+                    const btn=document.getElementById('voice-listen-btn');
+                    const labels={idle:'開始聆聽',starting:'取消啟動',listening:'停止聆聽',stopping:'停止中…'};
+                    btn.textContent=labels[state]; btn.disabled=state==='stopping';
+                    document.getElementById('voice-state').textContent=({idle:'麥克風未啟動',starting:'正在啟動麥克風…',listening:'🔴 聆聽中：請先說小豆芽',stopping:'正在停止麥克風…'})[state];
+                    const mic=document.getElementById('btn-global-mic');
+                    mic.dataset.voiceState=state; mic.classList.toggle('listening',state==='listening'); mic.classList.toggle('is-open',state==='starting'||state==='listening');
+                    mic.disabled=state==='stopping'; mic.setAttribute('aria-pressed',String(state==='listening')); mic.setAttribute('aria-label','小豆芽：'+labels[state]);
+                    mic.title='小豆芽：'+labels[state]+'（指令說明見系統設定）';
+                    if(feedback) this.feedback(feedback);
+                },
+                feedback(text) {
+                    document.getElementById('voice-feedback').textContent=text;
+                    // Only show a brief, noninteractive notice for failures outside settings.
+                    if(/不支援|失敗|遭拒|無法啟動|找不到可用|無法使用|未偵測到/.test(text) && document.getElementById('settings-modal').style.display!=='flex') {
+                        const notice=document.getElementById('voice-notice'); notice.textContent=text; notice.hidden=false;
+                        clearTimeout(this.noticeTimer); this.noticeTimer=setTimeout(()=>{notice.hidden=true;},4500);
+                    }
+                },
+                init() {
+                    if(this.recognition) return true; const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) { this.feedback('此瀏覽器不支援語音辨識，請改用 Chrome 或 Edge 測試。'); return false; }
+                    const r=this.recognition=new SR(); r.lang='zh-TW'; r.continuous=true; r.interimResults=false;
+                    r.onstart=()=>{ if(this.state==='stopping') {r.abort();return;} this.show('listening','等待小豆芽指令'); };
+                    r.onresult=e=>{ if(this.state!=='listening') return; for(let i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal) { if(this.state!=='listening') break; this.parseCommand(e.results[i][0].transcript); } };
+                    r.onerror=e=>{ const errors={'not-allowed':'麥克風權限遭拒，請檢查網站權限。','service-not-allowed':'瀏覽器語音服務無法使用。','network':'語音辨識網路連線失敗。','no-speech':'未偵測到語音，可重新啟動。','audio-capture':'找不到可用的麥克風。'}; if(e.error!=='aborted') this.feedback(errors[e.error]||'語音辨識失敗：'+e.error); };
+                    r.onend=()=>this.show('idle'); return true;
+                },
+                stop() { if(this.recognition && ['starting','listening'].includes(this.state)) { this.show('stopping','已要求停止聆聽'); try {this.recognition.abort();} catch {this.show('idle');} } },
+                toggle() { if(this.state!=='idle') {this.stop();return;} if(!this.init()) return; this.show('starting','正在請求麥克風權限'); try {this.recognition.start();} catch(e) {this.show('idle','無法啟動語音：'+e.message);} },
+                parseCommand(raw) {
+                    document.getElementById('voice-heard').textContent='辨識結果：'+raw;
+                    let t=raw.normalize('NFKC').replace(/[\s，。！？、：,.!?]/g, m=>m==='.'?'.':'').replace(/\.$/,'').replace(/开启|打开/g,'開啟').replace(/关闭|关掉/g,'關閉').replace(/时钟/g,'時鐘').replace(/画布/g,'畫布').replace(/随机选[号號]/g,'隨機選號').replace(/抽签/g,'抽籤').replace(/计算/g,'計算').replace(/聆听/g,'聆聽').replace(/乘于/g,'乘以');
+                    if(!t.startsWith('小豆芽')) return this.feedback('請在指令前加上「小豆芽」');
+                    t=t.slice(3).replace(/^(請|幫我|帮我)+/g,'');
+                    const done=msg=>this.feedback(msg), open=(id,on)=>{const w=document.getElementById(id);if(w && w.classList.contains('active')!==on) app.toggleWindow(id);};
+                    if(t==='停止聆聽'||t==='關閉語音') {this.stop();return;}
+                    if(app.classroom.mode!==1&&(/^(關閉輔助線|清除輔助線|關閉方格|關閉橫線紙|開啟雷射筆|雷射筆|關閉雷射筆|新增畫布頁|上一頁|下一頁|透明畫布|深灰黑板|墨綠黑板|護眼米色|純白白板|數學方格|橫線紙)$/.test(t)))return done('多人畫布請使用各區工具列；切回自由模式後可使用此語音指令。');
+                    const backgrounds={'透明畫布':'transparent','深灰黑板':'dark','墨綠黑板':'green','護眼米色':'paper','純白白板':'white','數學方格':'grid','橫線紙':'lines'};
+                    if(['關閉輔助線','清除輔助線','關閉方格','關閉橫線紙'].includes(t)){app.drawingBoard.setActive(true);app.drawingBoard.setGuide('none');return done('已關閉輔助線');}
+                    if(['開啟雷射筆','雷射筆','關閉雷射筆'].includes(t)){app.drawingBoard.setActive(true);app.drawingBoard.setTool(t==='關閉雷射筆'?'pen':'laser');return done('已執行：'+t);}
+                    if(['新增畫布頁','上一頁','下一頁'].includes(t)){app.drawingBoard.setActive(true);const b=app.drawingBoard;const ok=t==='新增畫布頁'?b.addPage():b.goPage(b.pageIndex+(t==='上一頁'?-1:1));return done(ok?'目前第 '+(b.pageIndex+1)+' 頁':'已達頁面邊界或頁數上限');}
+                    if(backgrounds[t]) {app.drawingBoard.setActive(true);app.drawingBoard.setBackground(backgrounds[t]);return done('已切換：'+t);}
+                    if(/^(開啟|打開|關閉|隱藏)(畫布|白板|黑板)$/.test(t)) {app.drawingBoard.setActive(/^(開啟|打開)/.test(t));return done('已執行：'+t);}
+                    const m=t.match(/^(開啟|打開|顯示|關閉|隱藏)(.+)$/);
+                    if(m) { const on=/^(開啟|打開|顯示)$/.test(m[1]); const key=m[2].toLowerCase(); const map={'時鐘':'win-clock','時間':'win-clock','考試清單':'win-exams','提醒筆記':'win-notes','筆記':'win-notes','音樂播放器':'win-audio','計算機':'win-calc','作業接收':'win-homework','作業接收中心':'win-homework','分貝計':'win-sonichud','智慧分貝監控':'win-sonichud'};
+                        if(map[key]) {open(map[key],on);return done('已執行：'+t);}
+                        if(key==='隨機選號'||key==='命運召喚所') {if(on) app.openRandomSelection();else open('win-random-selection',false);return done('已執行：'+t);}
+                        if(key==='ar抽籤'||key==='ar隨機抽籤') {if(on) document.querySelector('[data-target="win-lottery"]').click();else open('win-lottery',false);return done('已執行：'+t);}
+                    }
+                    if(['開啟下雨','開始下雨','下雨','停止下雨','關閉下雨'].includes(t)) {const on=!/^(停止|關閉)/.test(t);if(document.getElementById('weather-layer').classList.contains('raining')!==on) app.toggleWeather();return done('已執行：'+t);}
+                    if(/^(計算|算一下|算)/.test(t)) {const expr=this.math(t.replace(/^(計算|算一下|算)/,''));if(!expr) return done('無法辨識算式，請說「小豆芽，計算25加36」。');open('win-calc',true);app.calc.expr=expr;document.getElementById('calc-expr').textContent=raw+' → '+expr;app.calc.equal();return done('計算結果：'+document.getElementById('calc-display').textContent);}
+                    done('未找到對應指令，請參考系統設定 → 語音控制。');
+                },
+                math(text) {
+                    const nums={'零':0,'〇':0,'一':1,'二':2,'兩':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9}; const units={'十':10,'百':100,'千':1000,'萬':10000,'万':10000,'億':100000000,'亿':100000000};
+                    const convert=s=>{if(!/[十百千萬万億亿]/.test(s)) return [...s].map(c=>nums[c]).join('');let total=0,section=0,n=0;for(const c of s){if(c in nums)n=nums[c];else{const u=units[c];if(u>=10000){section+=n;total=(total+section)*u;section=0;}else section+=(n||1)*u;n=0;}}return String(total+section+n);};
+                    let x=text.replace(/等於多少|等於|是多少|是多少錢|等于多少|等于|是多少|\?$/g,'').replace(/左括號|左括弧/g,'(').replace(/右括號|右括弧/g,')').replace(/乘以|乘|×/g,'*').replace(/除以|除|÷/g,'/').replace(/加上|加/g,'+').replace(/減去|減|减/g,'-').replace(/負|负/g,'-').replace(/點|点/g,'.').replace(/[零〇一二兩两三四五六七八九十百千萬万億亿]+/g,convert);
+                    return x.length<=120 && /^[0-9+*/().-]+$/.test(x) && /[0-9]/.test(x) && !/\*\*|\/\/|\/\*/.test(x)?x:null;
+                }
+            },
+
+            calc: {
+                expr: '',
+                processMath(text) {
+                    let str = text.replace(/加/g, '+').replace(/減/g, '-').replace(/乘以|乘/g, '*').replace(/除以|除/g, '/').replace(/x/gi, '*').replace(/個/g, ''); str = str.replace(/左括號|左括弧/g, '(').replace(/右括號|右括弧/g, ')');
+                    let parts = str.split(/括號|括弧/); let finalStr = '';
+                    for(let i = 0; i < parts.length - 1; i++) { finalStr += parts[i]; let cOpen = (finalStr.match(/\(/g) || []).length; let cClose = (finalStr.match(/\)/g) || []).length; finalStr += (cOpen > cClose) ? ')' : '('; }
+                    finalStr += parts[parts.length - 1]; let cleanStr = finalStr.replace(/[^0-9\+\-\*\/\.\(\)]/g, ''); 
+                    if(cleanStr) { this.expr = cleanStr; document.getElementById('calc-expr').textContent = text + " => " + this.expr; this.equal(); }
+                },
+                input(char) { this.expr += char; document.getElementById('calc-display').textContent = this.expr.replace(/\*/g, '×').replace(/\//g, '÷'); },
+                backspace() { if (this.expr.length > 0) { this.expr = this.expr.slice(0, -1); document.getElementById('calc-display').textContent = this.expr === '' ? '0' : this.expr.replace(/\*/g, '×').replace(/\//g, '÷'); } },
+                clear() { this.expr = ''; document.getElementById('calc-display').textContent = '0'; document.getElementById('calc-expr').textContent = ''; },
+                equal() {
+                    if(!this.expr) return;
+                    try { const result = new Function(`return (${this.expr})`)(); document.getElementById('calc-display').textContent = result; if ('speechSynthesis' in window) { const utter = new SpeechSynthesisUtterance(`答案是 ${result}`); utter.lang = 'zh-TW'; window.speechSynthesis.speak(utter); } this.expr = '' + result; } 
+                    catch (err) { document.getElementById('calc-display').textContent = '式子不完整'; }
+                }
+            },
+
+            loadWindowStates() {
+                if (Object.keys(this.data.windowStates).length > 0) {
+                    let maxZ = 100;
+                    document.querySelectorAll('.os-window').forEach(win => {
+                        const state = this.data.windowStates[win.id];
+                        if (state) { win.style.left = state.left; win.style.top = state.top; win.style.width = state.width; win.style.height = state.height; win.style.zIndex = state.zIndex; if (state.zIndex > maxZ) maxZ = state.zIndex; if (state.active) win.classList.add('active'); else win.classList.remove('active'); }
+                    });
+                    this.data.zIndexCounter = maxZ + 1;
+                }
+            },
+            saveWindowStates() {
+                document.querySelectorAll('.os-window').forEach(win => { this.data.windowStates[win.id] = { left: win.style.left, top: win.style.top, width: win.style.width, height: win.style.height, zIndex: parseInt(win.style.zIndex) || 100, active: win.classList.contains('active') }; });
+                localStorage.setItem('windowStates', JSON.stringify(this.data.windowStates));
+            },
+
+            preloadGif() { fetch('alert.gif').then(response => response.blob()).then(blob => { this.data.alertGifBlob = blob; }).catch(() => {}); },
+            zoomFont(windowId, dir) { const win = document.getElementById(windowId); let currentSize = parseInt(win.getAttribute('data-font-size')) || 16; currentSize += (dir * 2); currentSize = Math.max(12, Math.min(64, currentSize)); win.setAttribute('data-font-size', currentSize); win.style.setProperty('--content-font-size', currentSize + 'px'); },
+            
+            // ⚠️ 更新：初始化時鐘大小計算，支援滿版且考慮設定中是否隱藏讀秒
+            initClockObserver() {
+                const observer = new ResizeObserver(entries => {
+                    for (let entry of entries) {
+                        const winWidth = entry.contentRect.width;
+                        const winHeight = entry.contentRect.height;
+                        const showSec = app.data.showSeconds !== false;
+                        const ratio = showSec ? 4.5 : 3.2; // 顯示秒數時需要預留較多寬度
+                        const dynamicSize = Math.min(winWidth / ratio, winHeight * 0.8);
+                        document.getElementById('clock').style.fontSize = Math.max(20, dynamicSize) + 'px';
+                    }
+                });
+                observer.observe(document.querySelector('#win-clock .window-content'));
+            },
+
+            initAudioPlayer() {
+                const p = document.getElementById('audio-player'); const s = document.getElementById('audio-slider');
+                s.oninput = () => { this.data.isDraggingAudio = true; }; s.onchange = () => { p.currentTime = s.value; this.data.isDraggingAudio = false; };
+                p.ontimeupdate = () => { if(!this.data.isDraggingAudio) s.value = p.currentTime; document.getElementById('audio-current').textContent = this.formatTime(p.currentTime); };
+                p.onloadedmetadata = () => { s.max = p.duration; document.getElementById('audio-duration').textContent = this.formatTime(p.duration); };
+                p.onplay = () => { document.getElementById('play-pause-btn').innerHTML = '<svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-list"></use></svg>'; }; 
+                p.onpause = () => { document.getElementById('play-pause-btn').textContent = '▶'; };
+                p.onended = () => { this.stopAudio(); document.getElementById('play-pause-btn').textContent = '▶'; };
+                p.volume = document.getElementById('volume-slider').value;
+            },
+            setupAudioContext() {
+                if (!this.data.audioContext) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext; this.data.audioContext = new AudioContext(); this.data.analyser = this.data.audioContext.createAnalyser();
+                    this.data.analyser.fftSize = 128; const p = document.getElementById('audio-player'); const source = this.data.audioContext.createMediaElementSource(p);
+                    source.connect(this.data.analyser); this.data.analyser.connect(this.data.audioContext.destination); this.data.visualizerData = new Uint8Array(this.data.analyser.frequencyBinCount); this.drawVisualizer(0);
+                }
+                if (this.data.audioContext.state === 'suspended') this.data.audioContext.resume();
+            },
+            drawVisualizer(timestamp) {
+                requestAnimationFrame((ts) => this.drawVisualizer(ts)); if (!this.data.analyser) return;
+                if ((app.data.isEcoMode && timestamp - this.data.lastVisFrameTime < 33) || document.hidden) return;
+                this.data.lastVisFrameTime = timestamp; const canvas = document.getElementById('audio-visualizer'); if(!canvas) return; const ctx = canvas.getContext('2d');
+                if (canvas.width !== canvas.offsetWidth) canvas.width = canvas.offsetWidth; if (canvas.height !== canvas.offsetHeight) canvas.height = canvas.offsetHeight;
+                this.data.analyser.getByteFrequencyData(this.data.visualizerData); ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const barWidth = (canvas.width / this.data.visualizerData.length) * 1.5; let x = 0; const accentColor = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+                for (let i = 0; i < this.data.visualizerData.length; i++) { const barHeight = (this.data.visualizerData[i] / 255) * canvas.height; ctx.fillStyle = accentColor; ctx.fillRect(x, canvas.height - barHeight, barWidth - 1, barHeight); x += barWidth; }
+            },
+            changeVolume(val) { document.getElementById('audio-player').volume = val; }, formatTime(s) { return `${Math.floor(s/60).toString().padStart(2,'0')}:${Math.floor(s%60).toString().padStart(2,'0')}`; },
+            togglePlayPause() { const p = document.getElementById('audio-player'); if(!p.src || p.src === window.location.href) { if(this.data.audioPlaylist.length > 0) this.playAudioById(this.data.audioPlaylist[0].id, true); return; } this.setupAudioContext(); p.paused ? p.play() : p.pause(); },
+            stopAudio() { const p = document.getElementById('audio-player'); p.pause(); p.currentTime = 0; },
+            handleFiles(files) {
+                const list = document.getElementById('attachment-list');
+                Array.from(files).forEach(file => {
+                    const url = URL.createObjectURL(file); const id = 'audio-' + Date.now() + Math.floor(Math.random()*1000); this.data.audioPlaylist.push({ id, url, title: file.name });
+                    const item = document.createElement('div'); item.id = id; item.className = 'playlist-item'; item.style = "display:flex; justify-content:space-between; align-items:center; background:var(--panel-bg); padding:8px 12px; border-radius:8px; margin-bottom:6px; font-size:0.85rem; cursor:pointer;";
+                    item.onclick = (e) => { if(e.target.closest('button') == null) app.playAudioById(id, true); };
+                    item.innerHTML = `<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:80%; pointer-events:none;" title="${escapeHTML(file.name)}">🎵 ${escapeHTML(file.name)}</span><button onclick="event.stopPropagation(); app.removeAudio('${id}')" style="color:var(--danger); font-weight:bold; background:var(--panel-bg); border:1px solid var(--danger); border-radius:5px; cursor:pointer; width:24px; height:24px; display:flex; align-items:center; justify-content:center;"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><use href="#icon-x"></use></svg></button>`; list.appendChild(item);
+                });
+                document.getElementById('file-input').value = ""; if (this.data.audioPlaylist.length > 0 && this.data.currentAudioIndex === -1) this.playAudioById(this.data.audioPlaylist[0].id, false);
+            },
+            playAudioById(id, autoPlay = true) {
+                const index = this.data.audioPlaylist.findIndex(item => item.id === id); if (index === -1) return;
+                this.data.currentAudioIndex = index; const track = this.data.audioPlaylist[index];
+                const p = document.getElementById('audio-player'); p.src = track.url; document.getElementById('audio-title').textContent = track.title; 
+                document.querySelectorAll('.playlist-item').forEach(el => { el.style.borderColor = 'transparent'; el.style.boxShadow = 'none'; });
+                const currentEl = document.getElementById(id); if (currentEl) { currentEl.style.borderColor = 'var(--accent)'; currentEl.style.boxShadow = '0 0 8px var(--accent-shadow)'; }
+                if (autoPlay) { this.setupAudioContext(); p.play(); } else { document.getElementById('play-pause-btn').textContent = '▶'; }
+            },
+            nextAudio() { if (this.data.audioPlaylist.length === 0) return; let nextIdx = this.data.currentAudioIndex + 1; if (nextIdx >= this.data.audioPlaylist.length) nextIdx = 0; this.playAudioById(this.data.audioPlaylist[nextIdx].id, true); },
+            prevAudio() { if (this.data.audioPlaylist.length === 0) return; let prevIdx = this.data.currentAudioIndex - 1; if (prevIdx < 0) prevIdx = this.data.audioPlaylist.length - 1; this.playAudioById(this.data.audioPlaylist[prevIdx].id, true); },
+            removeAudio(id) {
+                const index = this.data.audioPlaylist.findIndex(item => item.id === id); if (index === -1) return;
+                URL.revokeObjectURL(this.data.audioPlaylist[index].url); this.data.audioPlaylist.splice(index, 1);
+                const el = document.getElementById(id); if(el) el.remove();
+                if (this.data.currentAudioIndex === index) { this.stopAudio(); document.getElementById('audio-title').textContent = '尚未載入'; this.data.currentAudioIndex = -1; if(this.data.audioPlaylist.length > 0) this.playAudioById(this.data.audioPlaylist[0].id, false); } 
+                else if (this.data.currentAudioIndex > index) { this.data.currentAudioIndex--; }
+            },
+
+            loadSettings() {
+                const savedTheme = localStorage.getItem('studyTheme');
+                if (savedTheme) { document.body.setAttribute('data-theme', savedTheme); this.data.currentThemeIndex = this.data.themes.indexOf(savedTheme) !== -1 ? this.data.themes.indexOf(savedTheme) : 0; }
+                if (this.data.customBg && savedTheme === 'custom') { document.body.style.backgroundImage = `url(${this.data.customBg})`; }
+                const customBgInput = document.getElementById('custom-bg-url'); if (customBgInput) { customBgInput.value = this.data.customBg.startsWith('data:') ? '已上傳本地圖片' : this.data.customBg; }
+                const savedNotes = localStorage.getItem('studyNotes'); if (savedNotes) document.getElementById('notes-area').value = savedNotes;
+                document.getElementById('notes-area').addEventListener('input', (e) => localStorage.setItem('studyNotes', e.target.value));
+            },
+            toggleTheme() {
+                this.data.currentThemeIndex = (this.data.currentThemeIndex + 1) % this.data.themes.length; const newTheme = this.data.themes[this.data.currentThemeIndex];
+                document.body.setAttribute('data-theme', newTheme); localStorage.setItem('studyTheme', newTheme);
+                if (newTheme === 'custom' && this.data.customBg) { document.body.style.backgroundImage = `url(${this.data.customBg})`; } else { document.body.style.backgroundImage = ''; }
+            },
+            updateCustomBg(url) {
+                this.data.customBg = url; localStorage.setItem('customBg', url);
+                if (document.body.getAttribute('data-theme') === 'custom') { document.body.style.backgroundImage = `url(${url})`; } 
+                else { this.data.currentThemeIndex = this.data.themes.indexOf('custom'); document.body.setAttribute('data-theme', 'custom'); localStorage.setItem('studyTheme', 'custom'); document.body.style.backgroundImage = `url(${url})`; }
+                document.getElementById('custom-bg-url').value = url.startsWith('data:') ? '已上傳本地圖片' : url;
+            },
+            handleBgUpload(e) { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (ev) => { this.updateCustomBg(ev.target.result); }; reader.readAsDataURL(file); },
+
+            toggleWeather() {
+                const layer = document.getElementById('weather-layer'); const audio = document.getElementById('rain-audio');
+                if (layer.classList.contains('raining')) { layer.classList.remove('raining'); audio.pause(); } else { layer.classList.add('raining'); audio.play().catch(e => console.log('請點擊畫面解鎖音效')); }
+            },
+            applyQuickSelect() { const val = document.getElementById('quick-select').value; if(val && this.data.periodTimes[val]) { document.getElementById('start-time').value = this.data.periodTimes[val].start; document.getElementById('end-time').value = this.data.periodTimes[val].end; } },
+            addExam() {
+                const subject = document.getElementById('subject').value, startTime = document.getElementById('start-time').value, endTime = document.getElementById('end-time').value;
+                if (!subject || !startTime || !endTime) return alert('請填寫完整資訊喔！');
+                this.data.exams.push({ id: Date.now(), subject, start: startTime, end: endTime }); this.data.exams.sort((a, b) => a.start.localeCompare(b.start)); 
+                this.renderExams(); document.getElementById('subject').value = ''; document.getElementById('quick-select').value = '';
+            },
+            deleteExam(id) { this.data.exams = this.data.exams.filter(e => e.id !== id); this.renderExams(); },
+            renderExams() {
+                const list = document.getElementById('exam-list'); list.innerHTML = '';
+                this.data.exams.forEach(exam => {
+                    const safeSubject = escapeHTML(exam.subject); const item = document.createElement('div'); item.className = 'exam-item'; item.id = `exam-box-${exam.id}`;
+                    item.innerHTML = `<div class="exam-header"><span>${safeSubject}</span><div style="display:flex; align-items:center;"><span class="exam-time">${exam.start} - ${exam.end}</span><button class="btn-delete" onclick="app.deleteExam(${exam.id})"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><use href="#icon-x"></use></svg></button></div></div><div class="progress-bg"><div class="progress-bar" id="progress-${exam.id}" style="width: 100%;"></div></div>`;
+                    list.appendChild(item);
+                });
+                localStorage.setItem('exams', JSON.stringify(this.data.exams)); this.updateProgress();
+            },
+
+            openSettings() {
+                const pContainer = document.getElementById('period-settings-container'); pContainer.innerHTML = '';
+                for(let i = 1; i <= 7; i++) {
+                    const time = this.data.periodTimes[i] || {start: "00:00", end: "00:00"};
+                    pContainer.innerHTML += `<div class="period-row"><span>第 ${i} 節</span><div><input type="time" id="set-p${i}-start" value="${time.start}"> <span style="color:var(--accent);">~</span> <input type="time" id="set-p${i}-end" value="${time.end}"></div></div>`;
+                }
+                
+                document.getElementById('toggle-meteor').checked = this.data.isMeteorEnabled;
+                document.getElementById('meteor-interval-select').value = this.data.meteorInterval;
+                document.getElementById('meteor-interval-row').style.display = this.data.isMeteorEnabled ? 'flex' : 'none';
+                
+                document.getElementById('toggle-eco').checked = this.data.isEcoMode;
+                document.getElementById('toggle-small-ui').checked = this.data.isSmallUI;
+                document.getElementById('toggle-autohide').checked = this.data.autoHideTopBar;
+
+                document.getElementById('toggle-seconds').checked = this.data.showSeconds !== false;
+                document.getElementById('seconds-style-select').value = this.data.secondsStyle || 'runes';
+                document.getElementById('seconds-style-row').style.display = this.data.showSeconds !== false ? 'flex' : 'none';
+                
+                app.bookmarks.renderSettings(); this.switchTab('misc'); document.getElementById('settings-modal').style.display = 'flex'; 
+            },
+            
+            switchTab(tabId) {
+                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active')); document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+                document.getElementById(`btn-tab-${tabId}`).classList.add('active'); document.getElementById(`tab-${tabId}`).classList.add('active');
+            },
+            
+            closeSettings() { document.getElementById('settings-modal').style.display = 'none'; },
+            
+            saveSettings() {
+                for(let i = 1; i <= 7; i++) {
+                    if(!this.data.periodTimes[i]) this.data.periodTimes[i] = {};
+                    this.data.periodTimes[i].start = document.getElementById(`set-p${i}-start`).value; this.data.periodTimes[i].end = document.getElementById(`set-p${i}-end`).value;
+                }
+                localStorage.setItem('periodTimes', JSON.stringify(this.data.periodTimes)); 
+
+                this.data.isEcoMode = document.getElementById('toggle-eco').checked; this.data.isSmallUI = document.getElementById('toggle-small-ui').checked; this.data.autoHideTopBar = document.getElementById('toggle-autohide').checked;
+                this.data.isMeteorEnabled = document.getElementById('toggle-meteor').checked; this.data.meteorInterval = parseInt(document.getElementById('meteor-interval-select').value);
+                this.data.showSeconds = document.getElementById('toggle-seconds').checked; this.data.secondsStyle = document.getElementById('seconds-style-select').value;
+                
+                localStorage.setItem('isEcoMode', JSON.stringify(this.data.isEcoMode)); localStorage.setItem('isSmallUI', JSON.stringify(this.data.isSmallUI)); localStorage.setItem('autoHideTopBar', JSON.stringify(this.data.autoHideTopBar));
+                localStorage.setItem('isMeteorEnabled', JSON.stringify(this.data.isMeteorEnabled)); localStorage.setItem('meteorInterval', this.data.meteorInterval);
+                localStorage.setItem('showSeconds', JSON.stringify(this.data.showSeconds)); localStorage.setItem('secondsStyle', this.data.secondsStyle);
+
+                if (this.data.isEcoMode) document.body.classList.add('eco-mode'); else document.body.classList.remove('eco-mode');
+                if (this.data.isSmallUI) document.body.setAttribute('data-ui-scale', 'small'); else document.body.removeAttribute('data-ui-scale');
+                if (this.data.autoHideTopBar) { document.body.setAttribute('data-autohide', 'true'); document.getElementById('top-trigger').style.display = 'block'; } 
+                else { document.body.removeAttribute('data-autohide'); document.getElementById('top-trigger').style.display = 'none'; document.getElementById('top-bar').classList.remove('peek'); }
+
+                this.meteor.schedule(); this.tick(); this.closeSettings();
+            },
+            
+            tick() {
+                const now = new Date(); 
+                const h = String(now.getHours()).padStart(2, '0');
+                const m = String(now.getMinutes()).padStart(2, '0');
+                const s = String(now.getSeconds()).padStart(2, '0');
+
+                let timeHtml = `${h}:${m}`;
+                
+                if (this.data.showSeconds !== false) {
+                    let secDisplay = '';
+                    if (this.data.secondsStyle === 'runes') {
+                        const teyvatSymbols = ['ᛟ', 'ᛁ', 'ᛏ', 'ᛖ', 'ᚲ', 'ᛋ', 'ᚷ', 'ᛚ', 'ᛞ', 'ᚹ'];
+                        // 將 width 改為 0.8em 讓符文間距變小
+                        secDisplay = s.split('').map(digit => `<span style="display: inline-block; width: 0.8em; text-align: center;">${teyvatSymbols[parseInt(digit)]}</span>`).join('');
+                    } else {
+                        secDisplay = s.split('').map(digit => `<span style="display: inline-block; width: 0.7em; text-align: center;">${digit}</span>`).join('');
+                    }
+                    
+                    timeHtml += `<span style="font-size: 0.45em; opacity: 0.6; margin-left: 8px; font-weight: normal; font-family: 'JetBrains Mono', monospace; white-space: nowrap;">${secDisplay}</span>`;
+                }
+
+                document.getElementById('clock').innerHTML = timeHtml;
+                this.updateProgress(now);
+            },
+            
+            updateProgress(now = new Date()) {
+                const currentMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+                let activeExamIndex = -1;
+
+                this.data.exams.forEach((exam, index) => {
+                    const progressBar = document.getElementById(`progress-${exam.id}`); const examBox = document.getElementById(`exam-box-${exam.id}`);
+                    if (!progressBar || !examBox) return;
+                    const [sh, sm] = exam.start.split(':').map(Number); const [eh, em] = exam.end.split(':').map(Number);
+                    const startMs = sh * 3600000 + sm * 60000; const endMs = eh * 3600000 + em * 60000;
+                    const totalDurationMs = endMs - startMs; const remainingMs = endMs - currentMs;
+                    const triggerTimeMs = this.data.gifDuration + this.data.gifOffset;
+                    
+                    if (remainingMs <= triggerTimeMs && remainingMs > -this.data.gifDuration && !exam.hasPlayedGif) { exam.hasPlayedGif = true; this.playEndGif(exam.id); } 
+                    else if (remainingMs < -this.data.gifDuration) { exam.hasPlayedGif = true; } else if (remainingMs > triggerTimeMs) { if (remainingMs > triggerTimeMs) exam.hasPlayedGif = false; }
+
+                    if (remainingMs <= 0) {
+                        if (progressBar.style.width !== '0%') progressBar.style.width = '0%'; 
+                        if (!examBox.classList.contains('exam-finished')) examBox.classList.add('exam-finished');
+                        if (progressBar.classList.contains('progress-active')) progressBar.classList.remove('progress-active');
+                    } else if (remainingMs <= totalDurationMs) {
+                        activeExamIndex = index; const newWidth = `${(remainingMs / totalDurationMs) * 100}%`;
+                        progressBar.style.width = newWidth; 
+                        if (!progressBar.classList.contains('progress-active')) progressBar.classList.add('progress-active'); 
+                        if (examBox.classList.contains('exam-finished')) examBox.classList.remove('exam-finished');
+                    } else {
+                        if (progressBar.style.width !== '100%') progressBar.style.width = '100%'; 
+                        if (progressBar.classList.contains('progress-active')) progressBar.classList.remove('progress-active'); 
+                        if (examBox.classList.contains('exam-finished')) examBox.classList.remove('exam-finished');
+                    }
+                });
+                
+                this.updateAvatarState(activeExamIndex);
+            },
+            
+            playEndGif(examId) {
+                const examBox = document.getElementById(`exam-box-${examId}`); if(!examBox) return;
+                let gifUrl = this.data.alertGifBlob ? URL.createObjectURL(this.data.alertGifBlob) : 'alert.gif?' + new Date().getTime(); 
+                const rect = examBox.getBoundingClientRect(); const gifEl = document.createElement('img');
+                gifEl.src = gifUrl; gifEl.style.position = 'fixed'; gifEl.style.zIndex = '99999'; gifEl.style.pointerEvents = 'none'; 
+                gifEl.style.left = (rect.right - 30) + 'px'; gifEl.style.top = (rect.top + rect.height / 2) + 'px'; gifEl.style.transform = 'translateY(-50%)'; gifEl.style.width = '500px';
+                document.body.appendChild(gifEl);
+                setTimeout(() => { gifEl.remove(); if (this.data.alertGifBlob) URL.revokeObjectURL(gifUrl); }, this.data.gifDuration); 
+            },
+
+            updateAvatarState(activeExamIndex) {
+                if (activeExamIndex === this.avatar.lastState) return; 
+                this.avatar.lastState = activeExamIndex; const img = document.getElementById('avatar-image'), fallback = document.getElementById('avatar-fallback');
+                clearInterval(this.avatar.intervalId); clearTimeout(this.avatar.timeoutId);
+                const isStudying = activeExamIndex !== -1;
+                if (isStudying) {
+                    if(img.style.display !== 'none') { img.style.opacity = '1'; img.src = (activeExamIndex % 2 === 0) ? 'study.png' : 'study02.png'; }
+                    if(fallback.style.display === 'block') fallback.textContent = '💻';
+                } else {
+                    if(img.style.display !== 'none') { this.changeToRandomPlayGif(img, true); this.avatar.intervalId = setInterval(() => this.changeToRandomPlayGif(img, false), 6000); }
+                    if(fallback.style.display === 'block') fallback.textContent = '🌱';
+                }
+            },
+
+            changeToRandomPlayGif(imgEl, isImmediate = false) {
+                if (isImmediate) {
+                    this.avatar.currentIndex = Math.floor(Math.random() * this.avatar.gifs.length); imgEl.src = this.avatar.gifs[this.avatar.currentIndex]; imgEl.style.opacity = '1';
+                } else {
+                    imgEl.style.opacity = '0';
+                    this.avatar.timeoutId = setTimeout(() => { let randomIndex; do { randomIndex = Math.floor(Math.random() * this.avatar.gifs.length); } while (randomIndex === this.avatar.currentIndex); this.avatar.currentIndex = randomIndex; imgEl.src = this.avatar.gifs[randomIndex]; imgEl.style.opacity = '1'; }, 500); 
+                }
+            }
+        };
+
+        window.onload = () => app.init();
+    </script>
+</body>
+</html>

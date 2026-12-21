@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🌱 聽憑風引 OS V3.8.2</title>
+    <title>🌱 聽憑風引 OS V3.8.3</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
@@ -524,6 +524,7 @@
         .raw-image-thumb img { width: 100%; height: 100%; object-fit: contain; display:block; }
         .raw-image-thumb:disabled { cursor: default; }
         .raw-image-author, .raw-image-filename { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .79rem; color: var(--text-main); }
+        .homework-student-info { max-width:100%; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-muted); font-size:.72rem; }
         .raw-image-filename, .raw-image-card small { font-size: .73rem; color: var(--text-muted); }
         .raw-image-download { color: white; background: #2885c7; border: none; padding: 8px 4px; border-radius: 6px; cursor: pointer; font-size:.78rem; font-weight: bold; }
         .raw-image-delete { position:absolute; top: 4px; right: 4px; border:none; border-radius:50%; width:22px; height:22px; color: var(--text-main); background: var(--clock-bg); cursor:pointer; font-size:16px; line-height: 1; }
@@ -542,7 +543,7 @@
             <g id="icon-music"><path d="M9 18V5l12-2v13" stroke="#f368e0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#0abde3"/><circle cx="18" cy="16" r="3" fill="#0abde3"/></g>
             <g id="icon-calc"><rect width="16" height="20" x="4" y="2" rx="3" fill="#48dbfb" stroke="#0abde3" stroke-width="1.5"/><rect width="10" height="4" x="7" y="5" rx="1" fill="#fff" stroke="#0abde3" stroke-width="1"/><circle cx="8" cy="12" r="1.5" fill="#ff9f43"/><circle cx="12" cy="12" r="1.5" fill="#ff9f43"/><circle cx="16" cy="12" r="1.5" fill="#ff9f43"/><circle cx="8" cy="16" r="1.5" fill="#ff9f43"/><circle cx="12" cy="16" r="1.5" fill="#ff9f43"/><circle cx="16" cy="16" r="1.5" fill="#ff9f43"/></g>
             <g id="icon-draw"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#feca57" stroke="#ff9f43" stroke-width="1.5" stroke-linejoin="round"/><polygon points="7.5,20.5 2,22 3.5,16.5" fill="#c8d6e5"/><polygon points="3.5,16.5 2,22 4,19" fill="#ff6b6b"/></g>
-            <g id="icon-homework-inbox" transform="translate(0 1) scale(.375)">
+            <g id="icon-homework-inbox" transform="translate(-2.08 -.76) scale(.44)">
                 <path d="M11 33L18 20H46L53 33V50H11Z" fill="#38bdf8" fill-opacity=".18" stroke="#38bdf8" stroke-width="3.3" stroke-linejoin="round"/>
                 <path d="M11 33H23L27 40H37L41 33H53" stroke="#38bdf8" stroke-width="3.3" stroke-linejoin="round" fill="none"/>
                 <path d="M32 8V29M24 21L32 29L40 21" stroke="#1dd1a1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
@@ -863,11 +864,13 @@
                 <div class="setting-row" style="flex-wrap: wrap; gap: 10px;">
                     <span>🖼️ 自訂背景 (網址或上傳)</span>
                     <div style="display:flex; gap:8px; align-items:center; width: 100%; justify-content: flex-end;">
-                        <input type="text" id="custom-bg-url" placeholder="https://..." style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); font-size: 14px; width: 160px; outline: none;" onchange="app.updateCustomBg(this.value)">
+                        <input type="url" id="custom-bg-url" placeholder="https://圖片網址" style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--window-border); background: var(--panel-bg); color: var(--text-main); font-size: 14px; min-width:0; flex:1; outline: none;" onkeydown="if(event.key==='Enter'){event.preventDefault();app.updateCustomBg(this.value);}">
+                        <button type="button" onclick="app.updateCustomBg(document.getElementById('custom-bg-url').value)" style="cursor:pointer;background:var(--clock-bg);color:var(--text-main);border:1px solid var(--window-border);padding:6px 10px;border-radius:8px;white-space:nowrap;">套用網址</button>
                         <label style="cursor: pointer; background: var(--accent); color: white; padding: 6px 12px; border-radius: 8px; font-size: 14px; font-weight: bold; transition: var(--btn-transition);">
-                            上傳圖片<input type="file" id="custom-bg-file" accept="image/*" style="display: none;" onchange="app.handleBgUpload(event)">
+                            更換圖片<input type="file" id="custom-bg-file" accept="image/*" style="display: none;" onchange="app.handleBgUpload(event)">
                         </label>
                     </div>
+                    <div id="custom-bg-status" role="status" aria-live="polite" style="font-size:.78rem;color:var(--text-muted);width:100%;overflow-wrap:anywhere;">可隨時更換背景圖片</div>
                 </div>
             </div>
 
@@ -912,6 +915,7 @@
                 },
                 themes: ['default', 'dark', 'sakura', 'matcha', 'custom'],
                 currentThemeIndex: 0, customBg: localStorage.getItem('customBg') || '',
+                customBgObjectUrl: null, bgRevision:0, bgSaveQueue:Promise.resolve(),
                 zIndexCounter: 100, alertGifBlob: null, gifDuration: 4000, gifOffset: -1000, isDraggingAudio: false,
                 windowStates: JSON.parse(localStorage.getItem('windowStates')) || {},
                 isSmallUI: JSON.parse(localStorage.getItem('isSmallUI')) || false,
@@ -1142,6 +1146,19 @@
                     document.getElementById('homework-clear-all').disabled=!count||this.exportingHomework;
                     document.getElementById('homework-download-label').textContent=this.exportingHomework?'打包中…':'一鍵下載全部';
                 },
+                submissionStudent(value) {
+                    if(!value||typeof value!=='object'||typeof value.className!=='string'||typeof value.seatNo!=='string'||typeof value.name!=='string') return null;
+                    const className=value.className.trim().normalize('NFKC'), seat=value.seatNo.trim().normalize('NFKC'), name=value.name.trim().normalize('NFC');
+                    if(!className||className.length>30||!name||name.length>40||!/^\d{1,3}$/.test(seat)||Number(seat)<1) return null;
+                    return {className,seatNo:String(Number(seat)).padStart(2,'0'),name};
+                },
+                studentCaption(item) {
+                    const student=this.submissionStudent(item.student);
+                    return student ? student.className+' · '+student.seatNo+' 號' : '未填班級／座號';
+                },
+                studentDisplay(item) {
+                    return this.studentCaption(item)+' · '+item.author;
+                },
                 safeZipSegment(value, fallback='未命名', maxLength=120) {
                     let name=String(value||'').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'_').trim().replace(/[. ]+$/g,'');
                     if(!name||name==='.'||name==='..') name=fallback;
@@ -1181,11 +1198,18 @@
                     return new Blob(parts,{type:this.dataURLMime(data)});
                 },
                 async prepareHomeworkZip(snapshot, onPrepare=()=>{}) {
-                    const students=new Map(), usedFolders=new Set(), usedFiles=new Map(), sequence=new Map(), entries=[];
+                    const classes=new Map(), students=new Map(), classNames=new Set(), studentNames=new Map(), usedFiles=new Map(), sequence=new Map(), entries=[];
                     for(const [i,item] of snapshot.entries()) {
-                        const author=String(item.author||'').trim()||'未填姓名';
-                        if(!students.has(author)) students.set(author,this.uniqueZipName(this.safeZipSegment(author,'未填姓名',70),usedFolders));
-                        const folder=students.get(author);
+                        const student=this.submissionStudent(item.student);
+                        const author=student?student.name:String(item.author||'').trim()||'未填姓名';
+                        const classKey=student?'class:'+student.className:'legacy';
+                        const identityKey=JSON.stringify([classKey,student?student.seatNo:'',author]);
+                        if(!classes.has(classKey)) classes.set(classKey,this.uniqueZipName(this.safeZipSegment(student?student.className:'未填班級','未填班級',70),classNames));
+                        const classFolder=classes.get(classKey);
+                        if(!studentNames.has(classFolder)) studentNames.set(classFolder,new Set());
+                        const studentLabel=(student?student.seatNo:'未填座號')+'_'+author;
+                        if(!students.has(identityKey)) students.set(identityKey,this.uniqueZipName(this.safeZipSegment(studentLabel,'未填姓名',70),studentNames.get(classFolder)));
+                        const folder=classFolder+'/'+students.get(identityKey);
                         const reserve=(category,name)=>{
                             const parent=folder+'/'+category;
                             if(!usedFiles.has(parent)) usedFiles.set(parent,new Set());
@@ -1193,7 +1217,7 @@
                         };
                         if(item.kind==='raw') entries.push({path:reserve('原圖',item.name),blob:item.blob,date:item.receivedAt});
                         else {
-                            const num=(sequence.get(author)||0)+1;sequence.set(author,num);
+                            const num=(sequence.get(identityKey)||0)+1;sequence.set(identityKey,num);
                             const title='作業_'+String(num).padStart(3,'0');
                             const ext=({'image/jpeg':'jpg','image/webp':'webp','image/png':'png'})[this.dataURLMime(item.image)]||'img';
                             entries.push({path:reserve('畫布作業',title+'.'+ext),blob:await this.dataURLBlob(item.image),date:item.receivedAt});
@@ -1333,7 +1357,8 @@
                         if (data.type === 'submit_homework') {
                             // Older clients keep their original canvas and audio submission path.
                             if (typeof data.author === 'string' && typeof data.image === 'string' && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data.image)) {
-                                this.renderNewHomework({...data, audio:typeof data.audio === 'string' && /^data:audio\/[\w.+-]+(?:;[\w=.+-]+)*;base64,[A-Za-z0-9+/=]+$/.test(data.audio) ? data.audio : null});
+                                const student=this.submissionStudent(data.student);
+                                this.renderNewHomework({...data, author:student?student.name:data.author.trim().slice(0,100), student, audio:typeof data.audio === 'string' && /^data:audio\/[\w.+-]+(?:;[\w=.+-]+)*;base64,[A-Za-z0-9+/=]+$/.test(data.audio) ? data.audio : null});
                             }
                             return;
                         }
@@ -1342,7 +1367,8 @@
                         if (data.type === 'raw_image_begin') {
                             if (incoming) { reject(id, '前一張圖片尚未接收完畢。'); return; }
                             const name = typeof data.name === 'string' ? data.name.replace(/[\/\\\u0000-\u001f\u007f]/g,'_').slice(0,255) : '';
-                            const author = typeof data.author === 'string' ? data.author.trim().slice(0,100) : '';
+                            const student=this.submissionStudent(data.student);
+                            const author = student?student.name:(typeof data.author === 'string' ? data.author.trim().slice(0,100) : '');
                             const mime = typeof data.mime === 'string' && /^image\/[\w.+-]+$/i.test(data.mime) ? data.mime.toLowerCase() : '';
                             if (!name || !author || !Number.isSafeInteger(data.size) || data.size <= 0 || data.size > this.rawMax || !(mime || /\.(?:jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?|svg|ico|dng|raw)$/i.test(name))) {
                                 reject(id, '無效的圖片檔案或超過單張 50 MB 限制。'); return;
@@ -1350,7 +1376,7 @@
                             if (this.rawPendingBytes + data.size > 200 * 1024 * 1024 || this.rawStoredBytes + this.rawPendingBytes + data.size > 512 * 1024 * 1024) {
                                 reject(id, '接收端暫存空間不足，請老師下載後清除已接收圖片，或稍後再傳。'); return;
                             }
-                            incoming = {id, name, author, mime, size:data.size, received:0, chunks:[], timer:null};
+                            incoming = {id, name, author, student, mime, size:data.size, received:0, chunks:[], timer:null};
                             this.rawPendingBytes += data.size; renew();
                             reply('raw_image_ack', id, {stage:'ready'}); return;
                         }
@@ -1395,7 +1421,7 @@
                     const grid = document.getElementById('homework-grid');
                     const card = document.createElement('div');
                     const url = URL.createObjectURL(blob);
-                    const item = {kind:"raw", author:meta.author, name:meta.name, blob, receivedAt:Date.now(), url, size:blob.size, viewers:new Set()};
+                    const item = {kind:"raw", author:meta.author, student:this.submissionStudent(meta.student), name:meta.name, blob, receivedAt:Date.now(), url, size:blob.size, viewers:new Set()};
                     try {
                         card.className = 'raw-image-card';
                         const tag = document.createElement('span');
@@ -1407,17 +1433,18 @@
                         img.onerror = () => { thumb.replaceChildren(); thumb.textContent = '無法預覽此格式'; thumb.disabled = true; thumb.title = '可直接下載原檔'; };
                         thumb.appendChild(img);
                         thumb.onclick = () => {
-                            const viewer = this.openHomeworkViewer(meta.author, url, meta.name, () => {
+                            const viewer = this.openHomeworkViewer(this.studentDisplay(item), url, meta.name, () => {
                                 item.viewers.delete(viewer);
                             });
                             item.viewers.add(viewer);
                         };
-                        const author = document.createElement('strong'); author.className = 'raw-image-author'; author.textContent = '👤 ' + meta.author; author.title=meta.author;
+                        const author = document.createElement('strong'); author.className = 'raw-image-author'; author.textContent = '👤 ' + meta.author; author.title=this.studentDisplay(item);
+                        const studentInfo=document.createElement('small');studentInfo.className='homework-student-info';studentInfo.textContent=this.studentCaption(item);studentInfo.title=studentInfo.textContent;
                         const filename = document.createElement('span'); filename.className = 'raw-image-filename'; filename.textContent = meta.name; filename.title = meta.name;
                         const size = document.createElement('small'); size.textContent = (blob.size >= 1024*1024 ? (blob.size/(1024*1024)).toFixed(1) + ' MB' : Math.max(1,Math.ceil(blob.size/1024)) + ' KB');
                         const download = document.createElement('button'); download.className = 'raw-image-download'; download.textContent = '📥 下載原圖'; download.onclick = () => this.downloadRaw(url, meta.name);
                         const del = document.createElement('button'); del.className = 'raw-image-delete'; del.type = 'button'; del.textContent = '×'; del.title = '移除原圖'; del.onclick = () => this.releaseRawCard(card);
-                        card.append(tag, thumb, author, filename, size, download, del);
+                        card.append(tag, thumb, author, studentInfo, filename, size, download, del);
                         grid.insertBefore(card, grid.firstChild);
                         this.rawCards.set(card, item); this.rawStoredBytes += blob.size; this.updateHomeworkActions();
                     } catch (error) { URL.revokeObjectURL(url); card.remove(); throw error; }
@@ -1436,7 +1463,7 @@
                 },
                 generateQR(id) {
                     const currentDir = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
-                    const clientUrl = `${currentDir}client.html?roomId=${encodeURIComponent(id)}&v=3.8.1`;
+                    const clientUrl = `${currentDir}client.html?roomId=${encodeURIComponent(id)}&v=3.8.3`;
                     const qrBox = document.getElementById('qrcode-box'); qrBox.innerHTML = ''; 
                     new QRCode(qrBox, { text: clientUrl, width: 100, height: 100, colorDark : "#000000", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.H });
                     qrBox.style.cursor = 'pointer'; qrBox.title = '點擊放大 QR Code';
@@ -1452,10 +1479,12 @@
                     card.style = "background: var(--panel-bg); border: 1px solid var(--window-border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 5px; align-items: center; position: relative; transition: 0.3s; box-shadow: 0 4px 8px rgba(0,0,0,0.1); align-self: start;";
                     card.onmouseover = () => { card.style.transform = 'translateY(-3px)'; card.style.borderColor = 'var(--success)'; }; card.onmouseout = () => { card.style.transform = 'translateY(0)'; card.style.borderColor = 'var(--window-border)'; };
                     
-                    const topSection = document.createElement('div'); topSection.style = "display: flex; flex-direction: column; align-items: center; width: 100%; cursor: pointer;"; topSection.onclick = () => { app.p2p.openHomeworkViewer(data.author, data.image); };
+                    const topSection = document.createElement('div'); topSection.style = "display: flex; flex-direction: column; align-items: center; width: 100%; cursor: pointer;"; topSection.onclick = () => { app.p2p.openHomeworkViewer(this.studentDisplay(data), data.image); };
                     const img = document.createElement('img'); img.src = data.image; img.style = "width: 100%; height: 80px; object-fit: contain; border-radius: 5px; background: white; border: 1px dashed var(--clock-bg);";
                     const name = document.createElement('span'); name.style = "font-size: 0.8rem; font-weight: bold; color: var(--text-main); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 100%; margin-top: 5px;"; name.textContent = `👤 ${data.author}`;
-                    topSection.appendChild(img); topSection.appendChild(name); card.appendChild(topSection);
+                    name.title=this.studentDisplay(data);
+                    const studentInfo=document.createElement('small');studentInfo.className='homework-student-info';studentInfo.textContent=this.studentCaption(data);studentInfo.title=studentInfo.textContent;
+                    topSection.appendChild(img); topSection.appendChild(name); topSection.appendChild(studentInfo); card.appendChild(topSection);
 
                     const actionContainer = document.createElement('div'); actionContainer.style = "display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: 5px;";
                     if (data.audio) {
@@ -1470,13 +1499,13 @@
                     const downloadBtn = document.createElement('button'); downloadBtn.innerHTML = "📥 下載作業"; downloadBtn.title = "一鍵下載圖片與錄音";
                     downloadBtn.style = "font-size: 0.75rem; padding: 6px; border-radius: 6px; border: none; background: var(--success); color: white; cursor: pointer; font-weight: bold; transition: 0.2s; width: 100%; box-shadow: 0 2px 5px rgba(0,0,0,0.1);";
                     downloadBtn.onmouseover = () => { downloadBtn.style.transform = 'translateY(-2px)'; downloadBtn.style.boxShadow = '0 4px 8px rgba(0,0,0,0.15)'; }; downloadBtn.onmouseout = () => { downloadBtn.style.transform = 'translateY(0)'; downloadBtn.style.boxShadow = '0 2px 5px rgba(0,0,0,0.1)'; };
-                    downloadBtn.onclick = (e) => { e.stopPropagation(); if (data.image) { const aImg = document.createElement('a'); aImg.href = data.image; aImg.download = `${data.author}_作業圖片.${data.image.startsWith("data:image/jpeg") ? "jpg" : data.image.startsWith("data:image/webp") ? "webp" : "png"}`; document.body.appendChild(aImg); aImg.click(); document.body.removeChild(aImg); } if (data.audio) { setTimeout(() => { const aAudio = document.createElement('a'); aAudio.href = data.audio; aAudio.download = `${data.author}_錄音檔.webm`; document.body.appendChild(aAudio); aAudio.click(); document.body.removeChild(aAudio); }, 300); } };
+                    downloadBtn.onclick = (e) => { e.stopPropagation(); if (data.image) { const aImg = document.createElement('a'); aImg.href = data.image; aImg.download = `${this.safeZipSegment((data.student?data.student.className+'_'+data.student.seatNo+'_':'')+data.author,'學生')}_作業圖片.${data.image.startsWith("data:image/jpeg") ? "jpg" : data.image.startsWith("data:image/webp") ? "webp" : "png"}`; document.body.appendChild(aImg); aImg.click(); document.body.removeChild(aImg); } if (data.audio) { setTimeout(() => { const aAudio = document.createElement('a'); aAudio.href = data.audio; aAudio.download = `${this.safeZipSegment((data.student?data.student.className+'_'+data.student.seatNo+'_':'')+data.author,'學生')}_錄音檔.${this.audioExtension(data.audio)}`; document.body.appendChild(aAudio); aAudio.click(); document.body.removeChild(aAudio); }, 300); } };
                     actionContainer.appendChild(downloadBtn); card.appendChild(actionContainer);
                     const deleteBtn = document.createElement('button'); deleteBtn.innerHTML = '<svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-x"></use></svg>';
                     deleteBtn.style = "position: absolute; top: -8px; right: -8px; background: var(--danger); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 10;";
                     deleteBtn.onclick = (e) => { e.stopPropagation(); this.homeworkCards.delete(card); this.updateHomeworkActions(); card.style.transform = 'scale(0)'; setTimeout(() => card.remove(), 200); };
                     card.appendChild(deleteBtn); grid.insertBefore(card, grid.firstChild);
-                    this.homeworkCards.set(card, {kind:'canvas',author:data.author,image:data.image,audio:data.audio,receivedAt:Date.now()});
+                    this.homeworkCards.set(card, {kind:'canvas',author:data.author,student:this.submissionStudent(data.student),image:data.image,audio:data.audio,receivedAt:Date.now()});
                     this.updateHomeworkActions();
                     if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(`收到來自 ${data.author} 的作業`)); }
                 },
@@ -1941,23 +1970,152 @@
             loadSettings() {
                 const savedTheme = localStorage.getItem('studyTheme');
                 if (savedTheme) { document.body.setAttribute('data-theme', savedTheme); this.data.currentThemeIndex = this.data.themes.indexOf(savedTheme) !== -1 ? this.data.themes.indexOf(savedTheme) : 0; }
-                if (this.data.customBg && savedTheme === 'custom') { document.body.style.backgroundImage = `url(${this.data.customBg})`; }
-                const customBgInput = document.getElementById('custom-bg-url'); if (customBgInput) { customBgInput.value = this.data.customBg.startsWith('data:') ? '已上傳本地圖片' : this.data.customBg; }
+                this.restoreCustomBg();
                 const savedNotes = localStorage.getItem('studyNotes'); if (savedNotes) document.getElementById('notes-area').value = savedNotes;
                 document.getElementById('notes-area').addEventListener('input', (e) => localStorage.setItem('studyNotes', e.target.value));
             },
             toggleTheme() {
                 this.data.currentThemeIndex = (this.data.currentThemeIndex + 1) % this.data.themes.length; const newTheme = this.data.themes[this.data.currentThemeIndex];
                 document.body.setAttribute('data-theme', newTheme); localStorage.setItem('studyTheme', newTheme);
-                if (newTheme === 'custom' && this.data.customBg) { document.body.style.backgroundImage = `url(${this.data.customBg})`; } else { document.body.style.backgroundImage = ''; }
+                this.applyBackgroundStyle();
             },
-            updateCustomBg(url) {
-                this.data.customBg = url; localStorage.setItem('customBg', url);
-                if (document.body.getAttribute('data-theme') === 'custom') { document.body.style.backgroundImage = `url(${url})`; } 
-                else { this.data.currentThemeIndex = this.data.themes.indexOf('custom'); document.body.setAttribute('data-theme', 'custom'); localStorage.setItem('studyTheme', 'custom'); document.body.style.backgroundImage = `url(${url})`; }
-                document.getElementById('custom-bg-url').value = url.startsWith('data:') ? '已上傳本地圖片' : url;
+            bgStatus(message) {
+                const node=document.getElementById('custom-bg-status');
+                if(node) node.textContent=message+(document.body.classList.contains('eco-mode')?'（目前效能模式會隱藏背景，關閉後即可顯示。）':'');
             },
-            handleBgUpload(e) { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (ev) => { this.updateCustomBg(ev.target.result); }; reader.readAsDataURL(file); },
+            applyBackgroundStyle() {
+                const bg=this.data.customBg;
+                document.body.style.backgroundImage=document.body.getAttribute('data-theme')==='custom'&&bg&&bg!=='idb:wallpaper-v1'?'url('+JSON.stringify(bg)+')':'';
+            },
+            activateBackground(src, objectUrl=null) {
+                const old=this.data.customBgObjectUrl;
+                this.data.customBg=src;this.data.customBgObjectUrl=objectUrl;
+                this.data.currentThemeIndex=this.data.themes.indexOf('custom');
+                document.body.setAttribute('data-theme','custom');
+                this.applyBackgroundStyle();
+                if(old&&old!==objectUrl) URL.revokeObjectURL(old);
+                const field=document.getElementById('custom-bg-url');
+                field.value=objectUrl||src.startsWith('data:')?'':src;
+                field.placeholder=objectUrl||src.startsWith('data:')?'已使用本地圖片':'https://圖片網址';
+                try { localStorage.setItem('studyTheme','custom'); } catch(_) {}
+            },
+            validateBackgroundImage(src) {
+                return new Promise((resolve,reject)=>{
+                    const image=new Image();
+                    const timer=setTimeout(()=>{image.onload=image.onerror=null;reject(Error('圖片載入逾時'));},15000);
+                    image.onload=()=>{clearTimeout(timer);image.onload=image.onerror=null;image.naturalWidth>0?resolve():reject(Error('無法辨識圖片'));};
+                    image.onerror=()=>{clearTimeout(timer);image.onload=image.onerror=null;reject(Error('圖片格式不支援或網址無法讀取'));};
+                    image.src=src;
+                });
+            },
+            async wallpaperDB(action,record) {
+                if(!globalThis.indexedDB) throw Error('瀏覽器不支援本地圖片資料庫');
+                const db=await new Promise((resolve,reject)=>{
+                    const request=indexedDB.open('sprout-os-wallpaper',1);
+                    let finished=false;
+                    const timer=setTimeout(()=>{finished=true;reject(Error('背景資料庫開啟逾時'));},6000);
+                    request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('wallpaper'))request.result.createObjectStore('wallpaper');};
+                    request.onsuccess=()=>{clearTimeout(timer);if(finished){request.result.close();return;}finished=true;resolve(request.result);};
+                    const fail=()=>{clearTimeout(timer);if(!finished){finished=true;reject(request.error||Error('背景資料庫無法開啟'));}};
+                    request.onerror=fail;request.onblocked=()=>{clearTimeout(timer);if(!finished){finished=true;reject(Error('背景資料庫被其他分頁占用'));}};
+                });
+                try{
+                    return await new Promise((resolve,reject)=>{
+                        const tx=db.transaction('wallpaper',action==='put'?'readwrite':'readonly');
+                        const store=tx.objectStore('wallpaper'),req=action==='put'?store.put(record,'current'):store.get('current');
+                        let result;
+                        req.onsuccess=()=>{result=req.result;};
+                        tx.oncomplete=()=>resolve(result);
+                        tx.onabort=tx.onerror=()=>reject(tx.error||req.error||Error('背景資料庫儲存失敗'));
+                    });
+                }finally{db.close();}
+            },
+            async restoreCustomBg() {
+                const token=this.data.bgRevision, saved=this.data.customBg;
+                if(saved==='idb:wallpaper-v1') {
+                    try {
+                        const record=await this.wallpaperDB('get');
+                        if(token!==this.data.bgRevision)return;
+                        if(!record||!(record.blob instanceof Blob))throw Error('未找到先前的背景圖片');
+                        const url=URL.createObjectURL(record.blob);
+                        try{await this.validateBackgroundImage(url);}
+                        catch(e){URL.revokeObjectURL(url);throw e;}
+                        if(token!==this.data.bgRevision){URL.revokeObjectURL(url);return;}
+                        this.data.customBg=url;this.data.customBgObjectUrl=url;
+                        const field=document.getElementById('custom-bg-url');field.value='';field.placeholder='已使用本地圖片';
+                        this.applyBackgroundStyle();this.bgStatus('已載入 '+(record.name||'本地圖片'));
+                    }catch(e){if(token===this.data.bgRevision)this.bgStatus('先前的背景無法載入，請重新選擇圖片。');}
+                }else{
+                    const field=document.getElementById('custom-bg-url');
+                    field.value=saved.startsWith('data:')?'':saved;
+                    if(saved.startsWith('data:'))field.placeholder='已使用本地圖片';
+                    this.applyBackgroundStyle();
+                    if(saved)this.bgStatus('已載入先前的自訂背景');
+                }
+            },
+            queueBackgroundSave(token, action) {
+                this.data.bgSaveQueue=this.data.bgSaveQueue.catch(()=>{}).then(async()=>{
+                    if(token!==this.data.bgRevision)return;
+                    await action();
+                });
+                return this.data.bgSaveQueue;
+            },
+            fileBackgroundDataURL(file) {
+                return new Promise((resolve,reject)=>{
+                    const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||Error('無法讀取圖片'));reader.readAsDataURL(file);
+                });
+            },
+            async updateCustomBg(value) {
+                const text=String(value||'').trim();
+                if(!text){this.bgStatus('請輸入圖片網址，或按「更換圖片」選擇檔案。');return;}
+                let src;
+                try{const parsed=new URL(text);if(!['https:','http:'].includes(parsed.protocol))throw Error();src=parsed.href;}
+                catch(_){this.bgStatus('請輸入有效的 HTTP 或 HTTPS 圖片網址。');return;}
+                const token=++this.data.bgRevision;
+                this.bgStatus('正在讀取新背景…');
+                try{
+                    await this.validateBackgroundImage(src);
+                    if(token!==this.data.bgRevision)return;
+                    this.activateBackground(src);
+                    this.bgStatus('背景已更換，正在儲存…');
+                    await this.queueBackgroundSave(token,async()=>{
+                        try{localStorage.setItem('customBg',src);if(document.body.getAttribute('data-theme')==='custom')localStorage.setItem('studyTheme','custom');if(token===this.data.bgRevision)this.bgStatus('已更換並儲存背景網址。');}
+                        catch(_){if(token===this.data.bgRevision)this.bgStatus('背景已更換，但瀏覽器儲存空間不足，重新整理後可能恢復舊背景。');}
+                    });
+                }catch(error){if(token===this.data.bgRevision)this.bgStatus('無法更換背景：'+error.message+'。原背景保留。');}
+            },
+            async handleBgUpload(e) {
+                const input=e.target,file=input.files&&input.files[0];
+                input.value=''; // 同一張圖片和不同圖片都能重複選取
+                if(!file)return;
+                const token=++this.data.bgRevision,src=URL.createObjectURL(file);
+                this.bgStatus('正在讀取 '+file.name+'…');
+                try{await this.validateBackgroundImage(src);}
+                catch(error){URL.revokeObjectURL(src);if(token===this.data.bgRevision)this.bgStatus('無法更換背景：'+error.message+'。原背景保留。');return;}
+                if(token!==this.data.bgRevision){URL.revokeObjectURL(src);return;}
+                this.activateBackground(src,src);
+                this.bgStatus('背景已更換，正在儲存 '+file.name+'…');
+                await this.queueBackgroundSave(token,async()=>{
+                    let saved=false;
+                    try{
+                        await this.wallpaperDB('put',{blob:file,name:file.name});
+                        if(token!==this.data.bgRevision)return;
+                        localStorage.setItem('customBg','idb:wallpaper-v1'); saved=true;
+                        if(document.body.getAttribute('data-theme')==='custom')try{localStorage.setItem('studyTheme','custom');}catch(_){}
+                    }catch(_){
+                        // Private browsing / blocked IndexedDB: try localStorage only for small pictures.
+                        if(token!==this.data.bgRevision)return;
+                        if(file.size<=2*1024*1024)try{
+                            const data=await this.fileBackgroundDataURL(file);
+                            if(token!==this.data.bgRevision)return;
+                            localStorage.setItem('customBg',data);saved=true;
+                            if(document.body.getAttribute('data-theme')==='custom')try{localStorage.setItem('studyTheme','custom');}catch(_){}
+                        }catch(_){}
+                    }
+                    if(token!==this.data.bgRevision)return;
+                    this.bgStatus(saved?'已更換並儲存 '+file.name:'已更換 '+file.name+'，但本機儲存受限；重新整理後可能恢復舊背景。');
+                });
+            },
 
             toggleWeather() {
                 const layer = document.getElementById('weather-layer'); const audio = document.getElementById('rain-audio');

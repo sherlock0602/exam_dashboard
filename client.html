@@ -21,6 +21,12 @@
         input[type="text"] { width: 100%; padding: 12px; border: 2px solid var(--primary); border-radius: 8px; font-size: 1rem; outline: none; }
         input[type="text"]:focus { border-color: var(--primary-dark); }
         
+        .student-identity { display:grid; grid-template-columns:minmax(0,1fr) minmax(66px,.65fr) minmax(0,1.2fr); gap:8px; align-items:start; }
+        .student-identity label { min-width:0; display:flex; flex-direction:column; gap:5px; font-size:.82rem; font-weight:bold; color:var(--text); }
+        .student-identity input { min-width:0; width:100%; padding:10px 9px; }
+        .student-identity input:disabled { background:#eef3f7; }
+        .student-identity input[aria-invalid="true"] { border-color:var(--danger); }
+        @media(max-width:340px){.student-identity { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .student-identity label:last-child { grid-column:1/-1; }}
         .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #f5f6fa; padding: 10px; border-radius: 8px; }
         .tool-btn { background: white; border: 2px solid #dfe6e9; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; font-size: 0.9rem; }
         .tool-btn.active { border-color: var(--primary); color: var(--primary); background: #e3f2fd; }
@@ -65,11 +71,15 @@
         <h2>🎨 學生作業繳交區</h2>
         <div id="status" data-state="waiting" role="status" aria-live="polite">⏳ 正在準備連線...</div>
         <div class="connection-actions">
-            <span id="connection-detail">V3.8.1 · 自動重新連線，不用重新整理作業</span>
+            <span id="connection-detail">V3.8.3 · 自動重新連線，不用重新整理作業</span>
             <button id="retry-connection" type="button" disabled>重新連線</button>
         </div>
         
-        <input type="text" id="student-name" placeholder="👤 請輸入您的姓名 (必填)...">
+        <div class="student-identity" aria-label="學生資料（三項必填）">
+            <label for="student-class">班級 <input type="text" id="student-class" placeholder="如 601" maxlength="30" autocomplete="off" required oninput="this.removeAttribute('aria-invalid')"></label>
+            <label for="student-seat">座號 <input type="text" id="student-seat" placeholder="如 03" maxlength="3" inputmode="numeric" autocomplete="off" required oninput="this.removeAttribute('aria-invalid')"></label>
+            <label for="student-name">姓名 <input type="text" id="student-name" placeholder="請輸入姓名" maxlength="40" autocomplete="off" required oninput="this.removeAttribute('aria-invalid')"></label>
+        </div>
         
         <div class="original-panel">
             <div class="original-heading"><strong>📷 直接傳送原圖</strong><small>不縮圖、不壓縮、不經過畫布</small></div>
@@ -123,11 +133,23 @@
         const RAW_MAX = 50 * 1024 * 1024, RAW_CHUNK = 128 * 1024, RAW_BATCH = 8 * RAW_CHUNK;
         let originalFiles = [], originalBusy = false, canvasSending = false, rawPending = null;
 
+        function getStudentIdentity() {
+            const cls=document.getElementById('student-class'), seat=document.getElementById('student-seat'), name=document.getElementById('student-name');
+            const className=cls.value.trim().normalize('NFKC'), seatText=seat.value.trim().normalize('NFKC'), studentName=name.value.trim().normalize('NFC');
+            const fail=(field,message)=>{ field.setAttribute('aria-invalid','true'); alert(message); field.focus(); return null; };
+            if(!className||className.length>30) return fail(cls,'請填寫班級（例如 601 或 六年一班）。');
+            if(!/^\d{1,3}$/.test(seatText)||Number(seatText)<1) return fail(seat,'請填寫正確的座號（1～999）。');
+            if(!studentName||studentName.length>40) return fail(name,'請填寫姓名。');
+            const seatNo=String(Number(seatText)).padStart(2,'0');
+            cls.value=className;seat.value=seatNo;name.value=studentName;
+            return {className,seatNo,name:studentName};
+        }
         function originalFileLabel(bytes) {
             return bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1) + ' MB' : Math.max(1, Math.ceil(bytes / 1024)) + ' KB';
         }
         function updateSendButtons() {
             const connected = !!(conn && conn.open);
+            for (const id of ['student-class','student-seat','student-name']) document.getElementById(id).disabled=originalBusy||canvasSending;
             document.getElementById('choose-original').disabled = originalBusy;
             document.getElementById('send-original').disabled = !connected || originalBusy || canvasSending || !originalFiles.length;
             document.getElementById('btn-submit').disabled = !connected || originalBusy || canvasSending;
@@ -177,8 +199,9 @@
             });
         }
         async function sendOriginalImages() {
-            const author = document.getElementById('student-name').value.trim();
-            if (!author) { alert('請務必填寫您的姓名！'); return; }
+            const student = getStudentIdentity();
+            if (!student) return;
+            const author=student.name;
             if (!conn || !conn.open || !originalFiles.length || originalBusy || canvasSending) return;
             originalBusy = true;
             const files = originalFiles.slice();
@@ -192,7 +215,7 @@
                 for (const file of files) {
                     const id = activeId = 'raw-' + (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
                     status.textContent = '準備傳送 ' + (completed+1) + '/' + files.length + '：' + file.name;
-                    await rawRequest(id, 'ready', null, () => conn.send({type:'raw_image_begin', id, author:author.slice(0,100), name:file.name, mime:file.type, size:file.size}));
+                    await rawRequest(id, 'ready', null, () => conn.send({type:'raw_image_begin', id, author, student, name:file.name, mime:file.type, size:file.size}));
                     for (let offset = 0; offset < file.size;) {
                         const buffer = await file.slice(offset, Math.min(file.size, offset + RAW_BATCH)).arrayBuffer();
                         const target = offset + buffer.byteLength;
@@ -533,8 +556,9 @@
         }
 
         function submitWork() {
-            const name = document.getElementById('student-name').value.trim();
-            if (!name) return alert('請務必填寫您的姓名！');
+            const student = getStudentIdentity();
+            if (!student) return;
+            const name=student.name;
             if (!conn || !conn.open) return alert('與主控台尚未連線，請檢查網路。');
 
             const btn = document.getElementById('btn-submit');
@@ -551,7 +575,7 @@
 
             const imageBase64 = exportCanvas.toDataURL('image/jpeg', 0.85); 
             const sendingConnection = conn;
-            try { conn.send({ type: 'submit_homework', author: name, image: imageBase64, audio: finalAudioBase64 }); } catch(e) { canvasSending = false; btn.textContent = '🚀 傳送作業給老師'; updateSendButtons(); alert('作業傳送失敗，請檢查連線。'); return; }
+            try { conn.send({ type: 'submit_homework', author: name, student, image: imageBase64, audio: finalAudioBase64 }); } catch(e) { canvasSending = false; btn.textContent = '🚀 傳送作業給老師'; updateSendButtons(); alert('作業傳送失敗，請檢查連線。'); return; }
 
             setTimeout(() => {
                 alert(sendingConnection === conn && sendingConnection.open ? '📤 作業已送出，請老師確認是否收到。' : '⚠️ 傳送期間連線已中斷，請向老師確認後重試。');

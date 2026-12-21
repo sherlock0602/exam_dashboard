@@ -40,6 +40,17 @@
         .btn-submit { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; width: 100%; transition: 0.3s; margin-top: 5px; }
         .btn-submit:disabled { background: #b2bec3; cursor: not-allowed; }
         .btn-submit:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-2px); }
+        .original-panel { background: #eef7ff; border: 1px solid #c8e2fa; padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .original-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; color: #1765a7; font-size: .98rem; }
+        .original-heading small { color: #526778; font-size: .78rem; font-weight: normal; }
+        .original-actions { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+        .original-actions button { flex: 1; min-width: 120px; border-radius: 8px; padding: 11px 10px; font-size: .95rem; font-weight: bold; cursor: pointer; }
+        #choose-original { background: white; color: #1765a7; border: 1px solid #8ec6ef; }
+        #send-original { background: #0984e3; color: white; border: 1px solid #0984e3; }
+        .original-actions button:disabled { opacity: .5; cursor: not-allowed; }
+        #original-selection, #original-status { overflow-wrap: anywhere; font-size: .82rem; color: #526778; }
+        #original-progress { width: 100%; accent-color: #0984e3; height: 10px; }
+        .canvas-heading { font-size: .86rem; font-weight: bold; color: #526778; margin: 3px 0 -5px; }
     </style>
 </head>
 <body>
@@ -49,6 +60,19 @@
         
         <input type="text" id="student-name" placeholder="👤 請輸入您的姓名 (必填)...">
         
+        <div class="original-panel">
+            <div class="original-heading"><strong>📷 直接傳送原圖</strong><small>不縮圖、不壓縮、不經過畫布</small></div>
+            <div class="original-actions">
+                <input type="file" id="original-picker" accept="image/*,.heic,.heif,.tif,.tiff,.avif" multiple hidden onchange="selectOriginalImages(this)">
+                <button type="button" id="choose-original" onclick="document.getElementById('original-picker').click()">選擇圖片</button>
+                <button type="button" id="send-original" onclick="sendOriginalImages()" disabled>傳送原圖</button>
+            </div>
+            <div id="original-selection">尚未選擇圖片（可多選，單張最多 50 MB）</div>
+            <progress id="original-progress" max="100" value="0" hidden></progress>
+            <div id="original-status" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="canvas-heading">✏️ 畫布作業（可插入底圖、手寫與錄音）</div>
         <div class="toolbar">
             <button class="tool-btn active" id="btn-pen" onclick="setTool('pen')">🖊️ 畫筆</button>
             <button class="tool-btn" id="btn-eraser" onclick="setTool('eraser')">🧽 橡皮擦</button>
@@ -85,21 +109,128 @@
         const urlParams = new URLSearchParams(window.location.search);
         const roomId = urlParams.get('roomId');
         let peer = null, conn = null;
+        const RAW_MAX = 50 * 1024 * 1024, RAW_CHUNK = 128 * 1024, RAW_BATCH = 8 * RAW_CHUNK;
+        let originalFiles = [], originalBusy = false, canvasSending = false, rawPending = null;
+
+        function originalFileLabel(bytes) {
+            return bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1) + ' MB' : Math.max(1, Math.ceil(bytes / 1024)) + ' KB';
+        }
+        function updateSendButtons() {
+            const connected = !!(conn && conn.open);
+            document.getElementById('choose-original').disabled = originalBusy;
+            document.getElementById('send-original').disabled = !connected || originalBusy || canvasSending || !originalFiles.length;
+            document.getElementById('btn-submit').disabled = !connected || originalBusy || canvasSending;
+        }
+        function updateOriginalSelection() {
+            const el = document.getElementById('original-selection');
+            el.textContent = originalFiles.length ? originalFiles.length + ' 張圖片 · ' + originalFileLabel(originalFiles.reduce((n, f) => n + f.size, 0)) + ' · ' + originalFiles.slice(0, 3).map(f => f.name).join('、') + (originalFiles.length > 3 ? '…' : '') : '尚未選擇圖片（可多選，單張最多 50 MB）';
+        }
+        function selectOriginalImages(input) {
+            const files = Array.from(input.files || []);
+            input.value = '';
+            if (!files.length || originalBusy) return;
+            const invalid = files.find(f => !f.size || f.size > RAW_MAX || !(f.type.startsWith('image/') || /\.(?:jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?|svg|ico|dng|raw)$/i.test(f.name)));
+            const status = document.getElementById('original-status');
+            if (invalid || files.length > 20) {
+                status.textContent = invalid ? '無法選擇「' + invalid.name + '」：請選擇 50 MB 以內的有效圖片。' : '請一次選擇最多 20 張圖片。';
+                return;
+            }
+            originalFiles = files;
+            status.textContent = '';
+            document.getElementById('original-progress').hidden = true;
+            updateOriginalSelection();
+            updateSendButtons();
+        }
+
+        function receiveRawReply(data) {
+            const p = rawPending;
+            if (!p || !data || data.id !== p.id) return;
+            if (data.type === 'raw_image_error') p.finish(new Error(data.message || '老師端拒絕接收圖片'));
+            else if (data.type === 'raw_image_ack' && data.stage === p.stage && (p.bytes === null || data.bytes === p.bytes)) p.finish(null);
+        }
+        function failRawPending(message) {
+            if (rawPending) rawPending.finish(new Error(message));
+        }
+        function rawRequest(id, stage, bytes, send) {
+            return new Promise((resolve, reject) => {
+                if (!conn || !conn.open) return reject(new Error('連線已中斷'));
+                if (rawPending) return reject(new Error('已有圖片正在傳送'));
+                const p = { id, stage, bytes, finish(error) {
+                    if (rawPending !== p) return;
+                    clearTimeout(timer); rawPending = null;
+                    error ? reject(error) : resolve();
+                }};
+                const timer = setTimeout(() => p.finish(new Error(stage === 'ready' ? '接收端未回應，請確認老師端已更新 V3.8。' : '傳送逾時，請確認網路後重試。')), 30000);
+                rawPending = p;
+                try { send(); } catch(e) { p.finish(e); }
+            });
+        }
+        async function sendOriginalImages() {
+            const author = document.getElementById('student-name').value.trim();
+            if (!author) { alert('請務必填寫您的姓名！'); return; }
+            if (!conn || !conn.open || !originalFiles.length || originalBusy || canvasSending) return;
+            originalBusy = true;
+            const files = originalFiles.slice();
+            const total = files.reduce((n, f) => n + f.size, 0);
+            const status = document.getElementById('original-status');
+            const progress = document.getElementById('original-progress');
+            let completed = 0, doneBytes = 0, activeId = null;
+            progress.hidden = false; progress.value = 0;
+            updateSendButtons();
+            try {
+                for (const file of files) {
+                    const id = activeId = 'raw-' + (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+                    status.textContent = '準備傳送 ' + (completed+1) + '/' + files.length + '：' + file.name;
+                    await rawRequest(id, 'ready', null, () => conn.send({type:'raw_image_begin', id, author:author.slice(0,100), name:file.name, mime:file.type, size:file.size}));
+                    for (let offset = 0; offset < file.size;) {
+                        const buffer = await file.slice(offset, Math.min(file.size, offset + RAW_BATCH)).arrayBuffer();
+                        const target = offset + buffer.byteLength;
+                        await rawRequest(id, 'progress', target, () => {
+                            for (let i = 0; i < buffer.byteLength; i += RAW_CHUNK) {
+                                conn.send({type:'raw_image_chunk', id, offset:offset+i, bytes:buffer.slice(i, i+RAW_CHUNK)});
+                            }
+                        });
+                        offset = target;
+                        progress.value = Math.floor(100 * (doneBytes + offset) / total);
+                        status.textContent = '傳送中 ' + (completed+1) + '/' + files.length + ' · ' + progress.value + '% · ' + file.name;
+                    }
+                    await rawRequest(id, 'complete', file.size, () => conn.send({type:'raw_image_end', id}));
+                    activeId = null;
+                    doneBytes += file.size; completed++;
+                }
+                status.textContent = '✅ 老師端已確認收到全部 ' + completed + ' 張原圖！';
+                progress.value = 100;
+            } catch (err) {
+                if (activeId && conn && conn.open) { try { conn.send({type:'raw_image_cancel', id:activeId}); } catch(_) {} }
+                status.textContent = '⚠️ 已成功 ' + completed + '/' + files.length + ' 張，其餘未確認：' + (err.message || '傳送失敗');
+            } finally {
+                // Only keep files not confirmed by the receiving computer, ready for retry.
+                originalFiles = files.slice(completed);
+                originalBusy = false;
+                updateOriginalSelection(); updateSendButtons();
+            }
+        }
 
         if (!roomId) {
             document.getElementById('status').textContent = '❌ 錯誤：無效的連結，請重新掃描 QR Code。';
         } else {
             peer = new Peer();
             peer.on('open', () => {
-                conn = peer.connect(roomId);
+                conn = peer.connect(roomId, {reliable:true});
                 conn.on('open', () => {
                     const status = document.getElementById('status');
                     status.textContent = '🟢 已成功連線至主控台！可以開始作答。';
                     status.style.background = '#dff9fb';
                     status.style.color = 'var(--success)';
-                    document.getElementById('btn-submit').disabled = false;
+                    updateSendButtons();
                 });
-                conn.on('close', () => alert('與老師的連線已斷開，請重新整理網頁。'));
+                conn.on('data', receiveRawReply);
+                conn.on('close', () => {
+                    failRawPending('與老師的連線已斷開，請重新整理網頁。');
+                    document.getElementById('status').textContent = '🔴 與老師的連線已斷開，請重新整理。';
+                    updateSendButtons();
+                });
+                conn.on('error', () => { failRawPending('連線發生錯誤，請重新整理。'); updateSendButtons(); });
             });
             peer.on('error', () => { document.getElementById('status').textContent = '⚠️ 連線失敗，請確認網路狀態。'; });
         }
@@ -298,7 +429,7 @@
 
             const btn = document.getElementById('btn-submit');
             btn.textContent = '📤 傳送中...';
-            btn.disabled = true;
+            canvasSending = true; updateSendButtons();
 
             // 🌟 匯出時：將底圖層與手寫層合併，保持超高解析度
             const exportCanvas = document.createElement('canvas');
@@ -309,12 +440,12 @@
             eCtx.drawImage(canvas, 0, 0);
 
             const imageBase64 = exportCanvas.toDataURL('image/jpeg', 0.85); 
-            conn.send({ type: 'submit_homework', author: name, image: imageBase64, audio: finalAudioBase64 });
+            try { conn.send({ type: 'submit_homework', author: name, image: imageBase64, audio: finalAudioBase64 }); } catch(e) { canvasSending = false; btn.textContent = '🚀 傳送作業給老師'; updateSendButtons(); alert('作業傳送失敗，請檢查連線。'); return; }
 
             setTimeout(() => {
                 alert('🎉 作業已成功傳送給老師！');
                 btn.textContent = '🚀 再次傳送';
-                btn.disabled = false;
+                canvasSending = false; updateSendButtons();
             }, 500);
         }
     </script>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🌱 聽憑風引 OS V3.8.1</title>
+    <title>🌱 聽憑風引 OS V3.8.2</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
@@ -507,6 +507,17 @@
         #drawing-canvas[data-tool="pan"]:active,.student-surface [data-board-role="drawing-canvas"][data-tool="pan"]:active{cursor:grabbing;}
         @media(max-width:700px){#drawing-toolbar .tool-btn,.student-board [data-board-role="drawing-toolbar"] .tool-btn{min-width:28px;min-height:28px;}#drawing-toolbar .board-primary,.student-board .board-primary{gap:3px;}#drawing-toolbar .toolbar-group,.student-board .toolbar-group{padding-right:3px;}#drawing-toolbar .color-btn,.student-board .color-btn{width:17px;height:17px;} .student-board .board-more-row{max-height:32vh;} }
         /* V3.8 original-file inbox */
+        .homework-list-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; flex-shrink:0; }
+        .homework-list-actions h4 { color:var(--accent); margin:0; white-space:nowrap; }
+        .homework-list-buttons { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .homework-list-buttons button { border:none; padding:7px 9px; border-radius:8px; cursor:pointer; font-size:.78rem; font-weight:bold; display:flex; gap:5px; align-items:center; white-space:nowrap; }
+        .homework-list-buttons button:disabled { opacity:.45; cursor:not-allowed; }
+        #homework-download-all { background:#2885c7; color:#fff; }
+        #homework-clear-all { background:var(--danger); color:#fff; }
+        #homework-export-status { margin:0; color:var(--text-muted); font-size:.76rem; line-height:1.35; overflow-wrap:anywhere; }
+        #homework-export-status:empty { display:none; }
+        #homework-export-progress { width:100%; height:7px; accent-color:var(--accent); flex-shrink:0; }
+        #homework-grid { min-height:0; }
         .raw-image-card { min-width: 0; background: var(--panel-bg); border: 1px solid var(--window-border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; position: relative; align-self: start; box-shadow: 0 4px 8px rgba(0,0,0,.1); }
         .raw-image-tag { color: var(--accent); font-weight: bold; font-size: .76rem; padding-right: 14px; }
         .raw-image-thumb { border: 1px solid var(--window-border); border-radius: 6px; padding: 0; width: 100%; height: 85px; overflow: hidden; background: var(--clock-bg); cursor: pointer; color: var(--text-main); font-size: .75rem; }
@@ -531,7 +542,11 @@
             <g id="icon-music"><path d="M9 18V5l12-2v13" stroke="#f368e0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#0abde3"/><circle cx="18" cy="16" r="3" fill="#0abde3"/></g>
             <g id="icon-calc"><rect width="16" height="20" x="4" y="2" rx="3" fill="#48dbfb" stroke="#0abde3" stroke-width="1.5"/><rect width="10" height="4" x="7" y="5" rx="1" fill="#fff" stroke="#0abde3" stroke-width="1"/><circle cx="8" cy="12" r="1.5" fill="#ff9f43"/><circle cx="12" cy="12" r="1.5" fill="#ff9f43"/><circle cx="16" cy="12" r="1.5" fill="#ff9f43"/><circle cx="8" cy="16" r="1.5" fill="#ff9f43"/><circle cx="12" cy="16" r="1.5" fill="#ff9f43"/><circle cx="16" cy="16" r="1.5" fill="#ff9f43"/></g>
             <g id="icon-draw"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" fill="#feca57" stroke="#ff9f43" stroke-width="1.5" stroke-linejoin="round"/><polygon points="7.5,20.5 2,22 3.5,16.5" fill="#c8d6e5"/><polygon points="3.5,16.5 2,22 4,19" fill="#ff6b6b"/></g>
-            <g id="icon-antenna"><path d="M2 12a10 10 0 0 1 20 0" stroke="#0abde3" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M6 12a6 6 0 0 1 12 0" stroke="#1dd1a1" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 12a2 2 0 0 1 4 0" stroke="#ff9f43" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="12" x2="12" y1="12" y2="21" stroke="#576574" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="21" r="2" fill="#576574"/></g>
+            <g id="icon-homework-inbox" transform="translate(0 1) scale(.375)">
+                <path d="M11 33L18 20H46L53 33V50H11Z" fill="#38bdf8" fill-opacity=".18" stroke="#38bdf8" stroke-width="3.3" stroke-linejoin="round"/>
+                <path d="M11 33H23L27 40H37L41 33H53" stroke="#38bdf8" stroke-width="3.3" stroke-linejoin="round" fill="none"/>
+                <path d="M32 8V29M24 21L32 29L40 21" stroke="#1dd1a1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </g>
             <g id="icon-target"><circle cx="12" cy="12" r="10" fill="#ff6b6b" stroke="#ee5253" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="#fff"/><circle cx="12" cy="12" r="2" fill="#ff6b6b"/></g>
             <g id="icon-volume"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#feca57" stroke="#ff9f43" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke="#1dd1a1" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14" stroke="#0abde3" stroke-width="2" fill="none" stroke-linecap="round"/></g>
             <g id="icon-globe"><circle cx="12" cy="12" r="10" fill="#48dbfb" stroke="#0abde3" stroke-width="1.5"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" stroke="#1dd1a1" stroke-width="1.5" fill="none"/><line x1="2" x2="22" y1="12" y2="12" stroke="#1dd1a1" stroke-width="1.5"/></g>
@@ -560,7 +575,7 @@
             <button class="dock-btn" id="btn-draw" onclick="app.drawingBoard.toggle()" title="畫布模式 (教學寫字板)"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-draw"></use></svg></button>
             <select id="board-layout-select" aria-label="書寫模式" title="自由／雙人／三人／四人畫布" onchange="app.classroom.setMode(this.value)"><option value="1">自由</option><option value="2">雙人</option><option value="3">三人</option><option value="4">四人</option></select>
             
-            <button class="dock-btn" data-target="win-homework" onclick="app.toggleWindow('win-homework')" title="作業接收中心"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-antenna"></use></svg></button>
+            <button class="dock-btn" data-target="win-homework" onclick="app.toggleWindow('win-homework')" title="作業接收中心"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-homework-inbox"></use></svg></button>
             <button class="dock-btn" data-target="win-lottery" onclick="app.openIframeApp('win-lottery', 'AR 抽籤', '<svg class=\'svg-icon\' viewBox=\'0 0 24 24\'><use href=\'#icon-target\'></use></svg>', 'https://sherlock0602.github.io/ar-lottery/index-new-v01.html', 640, 480)" title="AR 隨機抽籤"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-target"></use></svg></button>
             <button class="dock-btn" data-target="win-random-selection" onclick="app.openRandomSelection()" title="隨機選號 · 命運召喚所"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-random"></use></svg></button>
             <button class="dock-btn" data-target="win-sonichud" onclick="app.toggleWindow('win-sonichud')" title="智慧分貝監控"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-volume"></use></svg></button>
@@ -633,7 +648,7 @@
 
         <div class="os-window" id="win-homework" style="width: 500px; height: 450px; top: 100px; left: 100px;">
             <div class="window-header drag-handle">
-                <span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-antenna"></use></svg>學生作業與原圖接收中心</span>
+                <span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-homework-inbox"></use></svg>學生作業與原圖接收中心</span>
                 <div class="header-actions"><button class="btn-zoom" onclick="app.toggleWindow('win-homework')" title="隱藏視窗"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><use href="#icon-x"></use></svg></button></div>
             </div>
             <div class="window-content" style="display: flex; flex-direction: column; gap: 15px;">
@@ -648,10 +663,15 @@
                         <button id="peer-retry" type="button" onclick="app.p2p.manualReconnect()" style="border:1px solid var(--window-border);border-radius:7px;background:var(--panel-bg);color:var(--text-main);font-weight:bold;padding:5px 8px;cursor:pointer;font-size:.76rem;" disabled>重新連接媒合服務</button>
                     </div>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin: 0;">
-                    <h4 style="color: var(--accent); margin: 0;">📥 繳交列表</h4>
-                    <button onclick="app.p2p.clearHomework()" style="background: var(--danger); color: white; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: bold; transition: var(--btn-transition); display:flex; align-items:center; gap:5px;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'"><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;stroke-width:3"><use href="#icon-x"></use></svg>全部清除</button>
+                <div class="homework-list-actions">
+                    <h4>繳交列表 <span id="homework-item-count">（0 件）</span></h4>
+                    <div class="homework-list-buttons">
+                        <button id="homework-download-all" type="button" onclick="app.p2p.downloadAllHomework()" disabled><svg class="svg-icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><path d="M12 3v11m-4-4 4 4 4-4M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="homework-download-label">一鍵下載全部</span></button>
+                        <button id="homework-clear-all" type="button" onclick="if(confirm('確定清除全部已接收作業？請先確認下載檔已保存。')) app.p2p.clearHomework()" disabled><svg class="svg-icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><path d="M6 6l12 12m0-12L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>全部清除</button>
+                    </div>
                 </div>
+                <progress id="homework-export-progress" max="100" value="0" hidden aria-label="打包 ZIP 進度"></progress>
+                <p id="homework-export-status" role="status" aria-live="polite"></p>
                 <div id="homework-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; overflow-y: auto; flex: 1; padding-bottom: 10px;"></div>
             </div>
             <div class="resize-handle"></div>
@@ -1114,9 +1134,163 @@
                 },
                 rawMax: 50 * 1024 * 1024, rawChunk: 128 * 1024, rawBatch: 1024 * 1024,
                 rawPendingBytes: 0, rawStoredBytes: 0, rawCards: new Map(),
+                homeworkCards: new Map(), exportingHomework: false,
+                updateHomeworkActions() {
+                    const count=this.homeworkCards.size+this.rawCards.size;
+                    document.getElementById('homework-item-count').textContent='（'+count+' 件）';
+                    document.getElementById('homework-download-all').disabled=!count||this.exportingHomework;
+                    document.getElementById('homework-clear-all').disabled=!count||this.exportingHomework;
+                    document.getElementById('homework-download-label').textContent=this.exportingHomework?'打包中…':'一鍵下載全部';
+                },
+                safeZipSegment(value, fallback='未命名', maxLength=120) {
+                    let name=String(value||'').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'_').trim().replace(/[. ]+$/g,'');
+                    if(!name||name==='.'||name==='..') name=fallback;
+                    if(/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name)) name='_'+name;
+                    if(Array.from(name).length>maxLength) {
+                        const dot=name.lastIndexOf('.');
+                        const ext=dot>0&&name.length-dot<=12?name.slice(dot):'';
+                        name=Array.from(ext?name.slice(0,dot):name).slice(0,maxLength-Array.from(ext).length).join('')+ext;
+                    }
+                    return name;
+                },
+                uniqueZipName(candidate, used) {
+                    let name=candidate, n=2;
+                    const dot=candidate.lastIndexOf('.');
+                    const hasExt=dot>0&&candidate.length-dot<=12;
+                    const base=hasExt?candidate.slice(0,dot):candidate, ext=hasExt?candidate.slice(dot):'';
+                    while(used.has(name.toLowerCase())) name=base+' ('+(n++)+')'+ext;
+                    used.add(name.toLowerCase()); return name;
+                },
+                dataURLMime(data) {
+                    return /^data:([^;,]+)/i.exec(data||'')?.[1]?.toLowerCase()||'application/octet-stream';
+                },
+                audioExtension(data) {
+                    return ({'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','audio/mpeg':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/aac':'aac','audio/flac':'flac'})[this.dataURLMime(data)]||'audio';
+                },
+                async dataURLBlob(data) {
+                    const comma=data.indexOf(',');
+                    if(comma<0||!data.slice(0,comma).endsWith(';base64')) throw Error('無法讀取已收到的作業檔案');
+                    const parts=[], step=256*1024;
+                    for(let i=comma+1;i<data.length;i+=step) {
+                        const decoded=atob(data.slice(i,i+step));
+                        const bytes=new Uint8Array(decoded.length);
+                        for(let j=0;j<decoded.length;j++) bytes[j]=decoded.charCodeAt(j);
+                        parts.push(bytes);
+                        if(parts.length%8===0) await new Promise(resolve=>setTimeout(resolve,0));
+                    }
+                    return new Blob(parts,{type:this.dataURLMime(data)});
+                },
+                async prepareHomeworkZip(snapshot, onPrepare=()=>{}) {
+                    const students=new Map(), usedFolders=new Set(), usedFiles=new Map(), sequence=new Map(), entries=[];
+                    for(const [i,item] of snapshot.entries()) {
+                        const author=String(item.author||'').trim()||'未填姓名';
+                        if(!students.has(author)) students.set(author,this.uniqueZipName(this.safeZipSegment(author,'未填姓名',70),usedFolders));
+                        const folder=students.get(author);
+                        const reserve=(category,name)=>{
+                            const parent=folder+'/'+category;
+                            if(!usedFiles.has(parent)) usedFiles.set(parent,new Set());
+                            return parent+'/'+this.uniqueZipName(this.safeZipSegment(name,'未命名',140),usedFiles.get(parent));
+                        };
+                        if(item.kind==='raw') entries.push({path:reserve('原圖',item.name),blob:item.blob,date:item.receivedAt});
+                        else {
+                            const num=(sequence.get(author)||0)+1;sequence.set(author,num);
+                            const title='作業_'+String(num).padStart(3,'0');
+                            const ext=({'image/jpeg':'jpg','image/webp':'webp','image/png':'png'})[this.dataURLMime(item.image)]||'img';
+                            entries.push({path:reserve('畫布作業',title+'.'+ext),blob:await this.dataURLBlob(item.image),date:item.receivedAt});
+                            if(item.audio) entries.push({path:reserve('畫布作業',title+'_錄音.'+this.audioExtension(item.audio)),blob:await this.dataURLBlob(item.audio),date:item.receivedAt});
+                        }
+                        onPrepare(i+1,snapshot.length);
+                        if(i%8===7) await new Promise(resolve=>setTimeout(resolve,0));
+                    }
+                    return entries;
+                },
+                async buildStoredZip(entries,onProgress=()=>{}) {
+                    // ZIP method 0: write original bytes unchanged. CRC32 and UTF-8 names,
+                    // local headers, central directory and EOCD are generated locally.
+                    if(!entries.length||entries.length>=65535) throw Error('ZIP 的檔案數量超過上限，請分批下載');
+                    const encoder=new TextEncoder();
+                    const names=entries.map(entry=>encoder.encode(entry.path));
+                    let estimate=22;
+                    for(let i=0;i<entries.length;i++){
+                        estimate+=entries[i].blob.size+76+2*names[i].length;
+                        if(estimate>=0xffffffff||names[i].length>=65535) throw Error('ZIP 超過 4 GB，請分批下載');
+                    }
+                    const table=new Uint32Array(256);
+                    for(let i=0;i<256;i++){
+                        let n=i;for(let bit=0;bit<8;bit++) n=(n&1)?0xedb88320^(n>>>1):n>>>1;
+                        table[i]=n>>>0;
+                    }
+                    const local=[],central=[];
+                    const total=entries.reduce((sum,entry)=>sum+entry.blob.size,0);
+                    let offset=0,centSize=0,processed=0;
+                    for(let i=0;i<entries.length;i++){
+                        const entry=entries[i],name=names[i],blob=entry.blob;
+                        let crc=0xffffffff;
+                        for(let pos=0;pos<blob.size;pos+=2*1024*1024){
+                            const bytes=new Uint8Array(await blob.slice(pos,pos+2*1024*1024).arrayBuffer());
+                            for(let j=0;j<bytes.length;j++) crc=table[(crc^bytes[j])&255]^(crc>>>8);
+                            processed+=bytes.length;onProgress(processed,total,i+1,entries.length);
+                        }
+                        crc=(crc^0xffffffff)>>>0;
+                        const date=new Date(entry.date||Date.now());
+                        const year=Math.max(1980,Math.min(2107,date.getFullYear()));
+                        const dosDate=((year-1980)<<9)|((date.getMonth()+1)<<5)|date.getDate();
+                        const dosTime=(date.getHours()<<11)|(date.getMinutes()<<5)|(date.getSeconds()>>1);
+                        const lh=new Uint8Array(30+name.length),l=new DataView(lh.buffer);
+                        l.setUint32(0,0x04034b50,true); l.setUint16(4,20,true); l.setUint16(6,0x0800,true);
+                        l.setUint16(8,0,true); l.setUint16(10,dosTime,true); l.setUint16(12,dosDate,true); l.setUint32(14,crc,true);
+                        l.setUint32(18,blob.size,true); l.setUint32(22,blob.size,true); l.setUint16(26,name.length,true); lh.set(name,30);
+                        local.push(lh,blob);
+                        const ch=new Uint8Array(46+name.length),d=new DataView(ch.buffer);
+                        d.setUint32(0,0x02014b50,true); d.setUint16(4,20,true); d.setUint16(6,20,true); d.setUint16(8,0x0800,true);
+                        d.setUint16(10,0,true); d.setUint16(12,dosTime,true); d.setUint16(14,dosDate,true); d.setUint32(16,crc,true);
+                        d.setUint32(20,blob.size,true); d.setUint32(24,blob.size,true); d.setUint16(28,name.length,true); d.setUint32(42,offset,true); ch.set(name,46);
+                        central.push(ch);centSize+=ch.length;offset+=lh.length+blob.size;
+                        onProgress(processed,total,i+1,entries.length);
+                    }
+                    const eocd=new Uint8Array(22),end=new DataView(eocd.buffer);
+                    end.setUint32(0,0x06054b50,true); end.setUint16(8,entries.length,true); end.setUint16(10,entries.length,true);
+                    end.setUint32(12,centSize,true); end.setUint32(16,offset,true);
+                    return new Blob([...local,...central,eocd],{type:'application/zip'});
+                },
+                async downloadAllHomework() {
+                    if(this.exportingHomework) return;
+                    // Freeze the batch at the click; later arrivals stay in the list for a subsequent download.
+                    const snapshot=[...this.rawCards.values(),...this.homeworkCards.values()].sort((a,b)=>a.receivedAt-b.receivedAt);
+                    if(!snapshot.length) return;
+                    this.exportingHomework=true; this.updateHomeworkActions();
+                    const status=document.getElementById('homework-export-status'),progress=document.getElementById('homework-export-progress');
+                    progress.hidden=false; progress.value=0;
+                    status.textContent='正在整理 '+snapshot.length+' 件作業…';
+                    try {
+                        const entries=await this.prepareHomeworkZip(snapshot,(n,total)=>{
+                            status.textContent='整理作業 '+n+'/'+total;progress.value=Math.round(10*n/total);
+                        });
+                        const archive=await this.buildStoredZip(entries,(done,total,n,count)=>{
+                            const pct=10+Math.round(90*(total?done/total:n/count));
+                            progress.value=pct;
+                            status.textContent='打包 ZIP '+n+'/'+count+' 個檔案 · '+pct+'%';
+                        });
+                        const now=new Date(), pad=n=>String(n).padStart(2,'0');
+                        const filename='學生作業_'+now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'_'+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds())+'.zip';
+                        const url=URL.createObjectURL(archive);
+                        try { this.downloadRaw(url,filename); } finally { setTimeout(()=>URL.revokeObjectURL(url),60000); }
+                        progress.value=100;
+                        status.textContent='已發起 '+snapshot.length+' 件作業（'+entries.length+' 個檔案）的 ZIP 下載。確認保存後再清除。';
+                    } catch(error) {
+                        console.error('Homework export failed',error);
+                        status.textContent='下載打包失敗：'+(error.message||'未知錯誤')+'。作業仍保留在列表中。';
+                    } finally {
+                        this.exportingHomework=false;progress.hidden=true;this.updateHomeworkActions();
+                    }
+                },
                 clearHomework() {
+                    if(this.exportingHomework) return;
                     for (const card of Array.from(this.rawCards.keys())) this.releaseRawCard(card);
+                    this.homeworkCards.clear();
                     document.getElementById('homework-grid').replaceChildren();
+                    document.getElementById('homework-export-status').textContent='';
+                    this.updateHomeworkActions();
                 },
                 releaseRawCard(card) {
                     const item = this.rawCards.get(card);
@@ -1127,6 +1301,7 @@
                         this.rawCards.delete(card);
                     }
                     card.remove();
+                    this.updateHomeworkActions();
                 },
                 attachConnection(conn) {
                     this.trackConnection(conn);
@@ -1220,7 +1395,7 @@
                     const grid = document.getElementById('homework-grid');
                     const card = document.createElement('div');
                     const url = URL.createObjectURL(blob);
-                    const item = {url, size:blob.size, viewers:new Set()};
+                    const item = {kind:"raw", author:meta.author, name:meta.name, blob, receivedAt:Date.now(), url, size:blob.size, viewers:new Set()};
                     try {
                         card.className = 'raw-image-card';
                         const tag = document.createElement('span');
@@ -1244,7 +1419,7 @@
                         const del = document.createElement('button'); del.className = 'raw-image-delete'; del.type = 'button'; del.textContent = '×'; del.title = '移除原圖'; del.onclick = () => this.releaseRawCard(card);
                         card.append(tag, thumb, author, filename, size, download, del);
                         grid.insertBefore(card, grid.firstChild);
-                        this.rawCards.set(card, item); this.rawStoredBytes += blob.size;
+                        this.rawCards.set(card, item); this.rawStoredBytes += blob.size; this.updateHomeworkActions();
                     } catch (error) { URL.revokeObjectURL(url); card.remove(); throw error; }
                     if ('speechSynthesis' in window) { try { window.speechSynthesis.speak(new SpeechSynthesisUtterance('收到來自 ' + meta.author + ' 的原圖')); } catch(_) {} }
                 },
@@ -1299,8 +1474,10 @@
                     actionContainer.appendChild(downloadBtn); card.appendChild(actionContainer);
                     const deleteBtn = document.createElement('button'); deleteBtn.innerHTML = '<svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-x"></use></svg>';
                     deleteBtn.style = "position: absolute; top: -8px; right: -8px; background: var(--danger); color: white; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); z-index: 10;";
-                    deleteBtn.onclick = (e) => { e.stopPropagation(); card.style.transform = 'scale(0)'; setTimeout(() => card.remove(), 200); };
+                    deleteBtn.onclick = (e) => { e.stopPropagation(); this.homeworkCards.delete(card); this.updateHomeworkActions(); card.style.transform = 'scale(0)'; setTimeout(() => card.remove(), 200); };
                     card.appendChild(deleteBtn); grid.insertBefore(card, grid.firstChild);
+                    this.homeworkCards.set(card, {kind:'canvas',author:data.author,image:data.image,audio:data.audio,receivedAt:Date.now()});
+                    this.updateHomeworkActions();
                     if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(`收到來自 ${data.author} 的作業`)); }
                 },
                 openHomeworkViewer(author, imgSrc, originalName, onClose) {
@@ -1308,7 +1485,7 @@
                     const win = document.createElement('div');
                     win.className = 'os-window active'; win.id = winId;
                     win.style.width = 'min(700px, 90vw)'; win.style.height = 'min(500px, 80vh)'; win.style.top = '10vh'; win.style.left = '5vw'; win.style.zIndex = ++app.data.zIndexCounter;
-                    win.innerHTML = '<div class="window-header drag-handle"><span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-antenna"></use></svg><span class="viewer-title"></span></span><div class="header-actions"><button class="btn-zoom" title="關閉" aria-label="關閉">×</button></div></div><div class="window-content" style="padding:0;display:flex;justify-content:center;align-items:center;background:#fff;overflow:auto;"><img style="max-width:100%;max-height:100%;object-fit:contain;" alt="圖片預覽"></div><div class="resize-handle"></div>';
+                    win.innerHTML = '<div class="window-header drag-handle"><span class="window-title"><svg class="svg-icon" viewBox="0 0 24 24"><use href="#icon-homework-inbox"></use></svg><span class="viewer-title"></span></span><div class="header-actions"><button class="btn-zoom" title="關閉" aria-label="關閉">×</button></div></div><div class="window-content" style="padding:0;display:flex;justify-content:center;align-items:center;background:#fff;overflow:auto;"><img style="max-width:100%;max-height:100%;object-fit:contain;" alt="圖片預覽"></div><div class="resize-handle"></div>';
                     win.querySelector('.viewer-title').textContent = author + (originalName ? ' · ' + originalName : ' 的作業');
                     win.querySelector('.btn-zoom').onclick = () => { win.remove(); if(onClose) onClose(); };
                     const img = win.querySelector('img');

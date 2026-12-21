@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🌱 聽憑風引 OS V3.8</title>
+    <title>🌱 聽憑風引 OS V3.8.1</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
@@ -642,7 +642,10 @@
                     <div style="font-size: 0.9rem; flex: 1;">
                         <p style="font-weight: bold; color: var(--accent);">學生請掃描左側 QR Code</p>
                         <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 5px;">可繳交畫布作業、錄音，或直接傳送原始圖片檔。接收後可預覽與下載。</p>
-                        <p id="peer-status" style="font-size: 0.8rem; color: var(--success); margin-top: 5px; font-weight: bold;">連線狀態：初始化中...</p>
+                        <p id="peer-status" role="status" aria-live="polite" style="font-size: 0.8rem; color: var(--success); margin-top: 5px; font-weight: bold;">連線狀態：初始化中...</p>
+                        <p id="peer-count" style="font-size:.78rem;color:var(--text-main);margin:4px 0;">已連線 0 台 · 握手中 0 台</p>
+                        <p id="peer-detail" style="font-size:.72rem;color:var(--text-muted);margin:4px 0;overflow-wrap:anywhere;"></p>
+                        <button id="peer-retry" type="button" onclick="app.p2p.manualReconnect()" style="border:1px solid var(--window-border);border-radius:7px;background:var(--panel-bg);color:var(--text-main);font-weight:bold;padding:5px 8px;cursor:pointer;font-size:.76rem;" disabled>重新連接媒合服務</button>
                     </div>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin: 0;">
@@ -1001,6 +1004,114 @@
 
             p2p: {
                 peer: null, peerId: null,
+                liveConnections: new Map(), hostRetryTimer:null, hostDeadline:null, hostAttempt:0, hostReady:false, hostStopped:false,
+                updateConnectionCount() {
+                    let connected=0, pending=0;
+                    for(const link of this.liveConnections.keys()) { if(link.open) connected++; else pending++; }
+                    document.getElementById('peer-count').textContent = '已連線 '+connected+' 台 · 握手中 '+pending+' 台';
+                },
+                hostStatus(state, label, detail) {
+                    const node=document.getElementById('peer-status');
+                    node.textContent=label;
+                    node.style.color=state==='ready'?'var(--success)':state==='error'?'var(--danger)':'var(--warning)';
+                    document.getElementById('peer-detail').textContent=detail || '';
+                    document.getElementById('peer-retry').disabled=this.hostStopped || state==='ready';
+                    this.updateConnectionCount();
+                },
+                clearHostTimers() {
+                    clearTimeout(this.hostRetryTimer); this.hostRetryTimer=null;
+                    clearTimeout(this.hostDeadline); this.hostDeadline=null;
+                },
+                scheduleHostRecovery(reason, immediate=false) {
+                    if(this.hostStopped) return;
+                    if(this.hostRetryTimer!==null && !immediate) return;
+                    this.clearHostTimers(); this.hostReady=false;
+                    if(navigator.onLine===false) { this.hostStatus('error','🔴 老師端目前離線','網路恢復後會重新連線；已接收作業不受影響。'); return; }
+                    const delay=immediate ? 0 : Math.min(30000, 1200*2**Math.min(this.hostAttempt,5)) + Math.random()*1500;
+                    this.hostStatus('waiting','🟠 媒合服務重新連線中',reason+' · '+Math.ceil(delay/1000)+' 秒後重試；房間代碼不變。');
+                    this.hostRetryTimer=setTimeout(()=>{this.hostRetryTimer=null;this.tryHostRecovery();},delay);
+                },
+                armHostDeadline(p) {
+                    clearTimeout(this.hostDeadline);
+                    this.hostDeadline=setTimeout(()=>{
+                        if(this.peer!==p || this.hostReady) return;
+                        // Disconnect preserves existing DataConnections. The next attempt uses the same room ID.
+                        try { if(!p.destroyed && !p.disconnected) p.disconnect(); } catch(_) {}
+                        this.scheduleHostRecovery('媒合服務逾時 (signaling-timeout)');
+                    },15000);
+                },
+                tryHostRecovery() {
+                    if(this.hostStopped || this.hostReady) return;
+                    if(navigator.onLine===false){ this.scheduleHostRecovery('老師端離線'); return; }
+                    this.hostAttempt++;
+                    let p=this.peer;
+                    if(p && !p.destroyed && p.disconnected) {
+                        this.hostStatus('waiting','⏳ 正在恢復原房間','第 '+this.hostAttempt+' 次重新連線');
+                        if(this.peerId) {
+                            try { p.reconnect(); this.armHostDeadline(p); return; } catch(e) {
+                                if(Array.from(this.liveConnections.keys()).some(link=>link.open)) { this.scheduleHostRecovery('原房間重新連線失敗'); return; }
+                            }
+                        }
+                        // Before the first successful handshake, reconnect() may be unsupported.
+                        // Recreate only if there are no active data channels.
+                        if(!Array.from(this.liveConnections.keys()).some(link=>link.open)) {
+                            this.peer=null; try { p.destroy(); } catch(_) {}
+                            this.startHostPeer(); return;
+                        }
+                        this.scheduleHostRecovery('等待媒合服務恢復'); return;
+                    }
+                    if(p && !p.destroyed) {
+                        // A previous signalling attempt is still in flight; never destroy a live connection.
+                        try { p.disconnect(); } catch(_) {}
+                        this.scheduleHostRecovery('等待媒合服務釋放連線'); return;
+                    }
+                    this.startHostPeer();
+                },
+                startHostPeer() {
+                    if(typeof Peer!=='function') {
+                        this.hostStopped=true; this.hostStatus('error','❌ PeerJS 未載入','請先保存作業，確認網路後再重新載入網站。'); return;
+                    }
+                    let p;
+                    try { p=this.peerId ? new Peer(this.peerId) : new Peer(); this.peer=p; } catch(e){this.scheduleHostRecovery('無法建立媒合服務'); return;}
+                    this.hostStatus('waiting','⏳ 正在連接媒合服務','等待 PeerJS 回應');
+                    this.armHostDeadline(p);
+                    p.on('open',id=>{
+                        if(this.peer!==p) return;
+                        this.clearHostTimers(); this.hostReady=true; this.hostAttempt=0;
+                        const oldId=this.peerId; this.peerId=id;
+                        this.hostStatus('ready','🟢 P2P 服務已啟動','學生可掃描目前 QR Code。');
+                        if(oldId!==id) this.generateQR(id);
+                    });
+                    p.on('connection',conn=>{ if(this.peer===p) this.attachConnection(conn); });
+                    p.on('disconnected',()=>{if(this.peer===p) this.scheduleHostRecovery('媒合服務已中斷');});
+                    p.on('error',err=>{
+                        if(this.peer!==p) return;
+                        const type=err&&err.type||'unknown';
+                        if(['browser-incompatible','invalid-id','invalid-key','ssl-unavailable'].includes(type)){
+                            this.clearHostTimers();this.hostStopped=true;this.hostReady=false;this.hostStatus('error','❌ 連線設定不相容','錯誤：'+type);return;
+                        }
+                        if(type==='webrtc' && this.hostReady && !p.disconnected && !p.destroyed){
+                            this.hostStatus('ready','🟢 P2P 服務已啟動','有學生握手失敗 (webrtc)，其他已連線裝置不受影響。');return;
+                        }
+                        this.scheduleHostRecovery('媒合服務錯誤 ('+type+')');
+                    });
+                    p.on('close',()=>{if(this.peer===p) this.scheduleHostRecovery('媒合服務已關閉');});
+                },
+                manualReconnect() {
+                    if(this.hostReady || this.hostStopped) return;
+                    this.scheduleHostRecovery('手動重新連線',true);
+                },
+                trackConnection(conn) {
+                    if(this.liveConnections.has(conn)) return;
+                    const timeout=setTimeout(()=>{if(!conn.open){try{conn.close();}catch(_){} finish();}},30000);
+                    const finish=()=>{clearTimeout(timeout);this.liveConnections.delete(conn);this.updateConnectionCount();};
+                    this.liveConnections.set(conn,timeout);
+                    conn.on('open',()=>{clearTimeout(timeout);this.updateConnectionCount();});
+                    conn.on('close',finish);
+                    conn.on('error',()=>{if(!conn.open)finish();});
+                    if(conn.open) clearTimeout(timeout);
+                    this.updateConnectionCount();
+                },
                 rawMax: 50 * 1024 * 1024, rawChunk: 128 * 1024, rawBatch: 1024 * 1024,
                 rawPendingBytes: 0, rawStoredBytes: 0, rawCards: new Map(),
                 clearHomework() {
@@ -1018,6 +1129,7 @@
                     card.remove();
                 },
                 attachConnection(conn) {
+                    this.trackConnection(conn);
                     // Each connected student has an independent receiving state.
                     let incoming = null;
                     const reply = (type, id, extra) => {
@@ -1137,13 +1249,19 @@
                     if ('speechSynthesis' in window) { try { window.speechSynthesis.speak(new SpeechSynthesisUtterance('收到來自 ' + meta.author + ' 的原圖')); } catch(_) {} }
                 },
                 init() {
-                    this.peer = new Peer();
-                    this.peer.on('open', (id) => { this.peerId = id; document.getElementById('peer-status').textContent = `🟢 P2P 服務已啟動`; this.generateQR(id); });
-                    this.peer.on('connection', (conn) => this.attachConnection(conn));
+                    this.startHostPeer();
+                    window.addEventListener('online',()=>{if(!this.hostReady&&!this.hostStopped)this.scheduleHostRecovery('網路已恢復',true);});
+                    window.addEventListener('offline',()=>{
+                        if(!this.hostStopped) {
+                            this.clearHostTimers(); this.hostReady=false;
+                            try { if(this.peer&&!this.peer.destroyed&&!this.peer.disconnected)this.peer.disconnect(); } catch(_) {}
+                            this.scheduleHostRecovery('老師端離線');
+                        }
+                    });
                 },
                 generateQR(id) {
                     const currentDir = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
-                    const clientUrl = `${currentDir}client.html?roomId=${encodeURIComponent(id)}&v=3.8`;
+                    const clientUrl = `${currentDir}client.html?roomId=${encodeURIComponent(id)}&v=3.8.1`;
                     const qrBox = document.getElementById('qrcode-box'); qrBox.innerHTML = ''; 
                     new QRCode(qrBox, { text: clientUrl, width: 100, height: 100, colorDark : "#000000", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.H });
                     qrBox.style.cursor = 'pointer'; qrBox.title = '點擊放大 QR Code';

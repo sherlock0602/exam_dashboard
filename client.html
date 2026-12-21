@@ -49,6 +49,13 @@
         #send-original { background: #0984e3; color: white; border: 1px solid #0984e3; }
         .original-actions button:disabled { opacity: .5; cursor: not-allowed; }
         #original-selection, #original-status { overflow-wrap: anywhere; font-size: .82rem; color: #526778; }
+        .connection-actions { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+        #connection-detail { font-size:.78rem; color:#526778; overflow-wrap:anywhere; flex:1; }
+        #retry-connection { font-size:.82rem; padding:8px 12px; border:1px solid #8ec6ef; background:#eef7ff; color:#1765a7; border-radius:7px; font-weight:bold; cursor:pointer; }
+        #retry-connection:disabled { opacity:.5; cursor:default; }
+        #status[data-state="connected"] { background:#dff9fb; color:#00886f; }
+        #status[data-state="waiting"] { background:#fff1c9; color:#936817; }
+        #status[data-state="error"] { background:#ffe1e1; color:#b52a32; }
         #original-progress { width: 100%; accent-color: #0984e3; height: 10px; }
         .canvas-heading { font-size: .86rem; font-weight: bold; color: #526778; margin: 3px 0 -5px; }
     </style>
@@ -56,7 +63,11 @@
 <body>
     <div class="container">
         <h2>🎨 學生作業繳交區</h2>
-        <div id="status">⏳ 連線中，請稍候...</div>
+        <div id="status" data-state="waiting" role="status" aria-live="polite">⏳ 正在準備連線...</div>
+        <div class="connection-actions">
+            <span id="connection-detail">V3.8.1 · 自動重新連線，不用重新整理作業</span>
+            <button id="retry-connection" type="button" disabled>重新連線</button>
+        </div>
         
         <input type="text" id="student-name" placeholder="👤 請輸入您的姓名 (必填)...">
         
@@ -211,28 +222,127 @@
             }
         }
 
-        if (!roomId) {
-            document.getElementById('status').textContent = '❌ 錯誤：無效的連結，請重新掃描 QR Code。';
-        } else {
-            peer = new Peer();
-            peer.on('open', () => {
-                conn = peer.connect(roomId, {reliable:true});
-                conn.on('open', () => {
-                    const status = document.getElementById('status');
-                    status.textContent = '🟢 已成功連線至主控台！可以開始作答。';
-                    status.style.background = '#dff9fb';
-                    status.style.color = 'var(--success)';
-                    updateSendButtons();
+        // V3.8.1: isolate signalling from the WebRTC connection. Every attempt has
+        // a deadline, a single retry timer and a random delay to avoid class-wide retry storms.
+        let connectionAttempt = 0, retryTimer = null, connectDeadline = null, iceTimer = null;
+        let connectionPhase = 'idle', connectionStopped = false;
+        const retryButton = document.getElementById('retry-connection');
+        function showConnection(state, message, detail) {
+            const status = document.getElementById('status');
+            status.dataset.state = state; status.textContent = message;
+            document.getElementById('connection-detail').textContent = detail;
+            retryButton.disabled = connectionStopped || !!(conn && conn.open);
+            updateSendButtons();
+        }
+        function clearConnectionTimers() {
+            clearTimeout(retryTimer); retryTimer = null;
+            clearTimeout(connectDeadline); connectDeadline = null;
+            clearTimeout(iceTimer); iceTimer = null;
+        }
+        function retireConnection() {
+            clearConnectionTimers();
+            const oldConn = conn, oldPeer = peer;
+            conn = null; peer = null;
+            failRawPending('連線已中斷，重新連線後可再傳送未確認的原圖。');
+            try { if (oldConn) oldConn.close(); } catch(_) {}
+            try { if (oldPeer && !oldPeer.destroyed) oldPeer.destroy(); } catch(_) {}
+            updateSendButtons();
+        }
+        function waitForNetwork(message) {
+            connectionPhase = 'offline';
+            retireConnection();
+            showConnection('error', '🔴 平板目前離線', message + '；網路恢復後自動重試。');
+        }
+        function queueConnection(reason, manual = false) {
+            if (connectionStopped) return;
+            if (navigator.onLine === false) { waitForNetwork(reason); return; }
+            if (retryTimer !== null && !manual) return;
+            retireConnection();
+            connectionPhase = 'waiting';
+            const delay = manual ? 0 : Math.min(30000, 1200 * 2 ** Math.min(Math.max(connectionAttempt-1,0), 5)) + Math.random()*1800;
+            showConnection('waiting', '🟠 等待重新連線', reason + ' · ' + Math.ceil(delay/1000) + ' 秒後重試；畫布與圖片選擇保留。');
+            retryTimer = setTimeout(() => { retryTimer = null; startConnection(); }, delay);
+        }
+        function armConnectionDeadline(ms, p, reason) {
+            clearTimeout(connectDeadline);
+            connectDeadline = setTimeout(() => {
+                if (peer === p && !(conn && conn.open)) queueConnection(reason);
+            }, ms);
+        }
+        function monitorIce(link) {
+            const pc = link.peerConnection;
+            if (!pc || !pc.addEventListener) return;
+            const inspect = () => {
+                if (conn !== link) return;
+                const state = pc.iceConnectionState;
+                if (state === 'failed' || state === 'closed') { queueConnection('WebRTC 通道失效 ('+state+')'); return; }
+                if (state === 'disconnected') {
+                    clearTimeout(iceTimer);
+                    iceTimer = setTimeout(() => { if(conn===link && pc.iceConnectionState === 'disconnected') queueConnection('Wi-Fi 通道中斷 (ICE disconnected)'); }, 12000);
+                } else { clearTimeout(iceTimer); iceTimer = null; }
+            };
+            pc.addEventListener('iceconnectionstatechange', inspect);
+        }
+        function startConnection() {
+            if (connectionStopped || (conn && conn.open)) return;
+            if (navigator.onLine === false) { waitForNetwork('請確認 Wi-Fi'); return; }
+            retireConnection();
+            connectionAttempt++;
+            if (typeof Peer !== 'function') {
+                connectionPhase = 'library';
+                showConnection('error', '⚠️ 連線元件未載入', 'PeerJS 載入失敗；請確認網路可以開啟網站，並重新載入頁面。');
+                return;
+            }
+            connectionPhase = 'signalling';
+            showConnection('waiting','⏳ 1/2 正在連接 PeerJS 媒合服務','第 '+connectionAttempt+' 次嘗試 · 等待伺服器回應');
+            let p;
+            try { p = new Peer(); peer = p; } catch(e) { queueConnection('無法建立連線元件'); return; }
+            armConnectionDeadline(15000, p, '媒合服務逾時 (signaling-timeout)');
+            p.on('open', () => {
+                if (peer !== p || connectionPhase !== 'signalling') return;
+                connectionPhase = 'dialing';
+                showConnection('waiting','⏳ 2/2 正在建立老師端 P2P 連線','第 '+connectionAttempt+' 次嘗試 · 已連上媒合服務');
+                let link;
+                try { link = p.connect(roomId, {reliable:true}); conn = link; } catch(e) { queueConnection('無法發起 P2P 連線'); return; }
+                armConnectionDeadline(20000, p, '老師端 P2P 通道逾時 (data-timeout)');
+                link.on('open', () => {
+                    if (conn !== link || peer !== p) return;
+                    clearConnectionTimers(); connectionPhase='connected'; connectionAttempt=0;
+                    showConnection('connected','🟢 已成功連線至主控台！','可以開始作答或傳送原始圖片。');
+                    monitorIce(link);
                 });
-                conn.on('data', receiveRawReply);
-                conn.on('close', () => {
-                    failRawPending('與老師的連線已斷開，請重新整理網頁。');
-                    document.getElementById('status').textContent = '🔴 與老師的連線已斷開，請重新整理。';
-                    updateSendButtons();
-                });
-                conn.on('error', () => { failRawPending('連線發生錯誤，請重新整理。'); updateSendButtons(); });
+                link.on('data', data => { if (conn===link) receiveRawReply(data); });
+                link.on('close', () => { if(conn===link) queueConnection('老師端連線已中斷'); });
+                link.on('error', err => { if(conn===link) queueConnection('資料通道錯誤 ('+(err && err.type || 'data-error')+')'); });
             });
-            peer.on('error', () => { document.getElementById('status').textContent = '⚠️ 連線失敗，請確認網路狀態。'; });
+            p.on('disconnected', () => {
+                if(peer!==p) return;
+                if(conn && conn.open) {
+                    showConnection('connected','🟢 已連線 · 媒合服務暫時中斷','目前資料通道仍可傳送；若通道中斷會自動重新連線。');
+                } else queueConnection('PeerJS 媒合服務已中斷');
+            });
+            p.on('error', err => {
+                if(peer!==p) return;
+                const type = err && err.type || 'unknown';
+                if(type==='browser-incompatible' || type==='invalid-id' || type==='invalid-key' || type==='ssl-unavailable') {
+                    connectionStopped=true; retireConnection(); showConnection('error','❌ 裝置或連線設定不相容', '錯誤：'+type); return;
+                }
+                if(conn && conn.open && !p.destroyed && (type==='network' || type==='disconnected')) {
+                    showConnection('connected','🟢 已連線 · 媒合服務異常','資料通道仍開啟 ('+type+')'); return;
+                }
+                queueConnection(type==='peer-unavailable' ? '找不到此房間 (peer-unavailable)，請確認老師端仍開啟、QR Code 未更換' : '連線錯誤 ('+type+')');
+            });
+            p.on('close', () => { if(peer===p) queueConnection('PeerJS 已關閉'); });
+        }
+        retryButton.addEventListener('click', () => { if(!connectionStopped && !(conn && conn.open)) queueConnection('手動重新連線', true); });
+        window.addEventListener('online', () => { if(!connectionStopped && !(conn && conn.open)) queueConnection('網路已恢復', true); });
+        window.addEventListener('offline', () => { if(!connectionStopped && !(conn && conn.open)) waitForNetwork('瀏覽器已偵測到離線'); });
+        if (!roomId) {
+            connectionStopped = true;
+            showConnection('error', '❌ 無效的連結', '請重新掃描老師端目前的 QR Code。');
+        } else {
+            // Spread initial requests a little as an entire class may scan at once.
+            retryTimer = setTimeout(() => { retryTimer=null; startConnection(); }, Math.random()*1500);
         }
 
         // ==========================================
@@ -440,10 +550,11 @@
             eCtx.drawImage(canvas, 0, 0);
 
             const imageBase64 = exportCanvas.toDataURL('image/jpeg', 0.85); 
+            const sendingConnection = conn;
             try { conn.send({ type: 'submit_homework', author: name, image: imageBase64, audio: finalAudioBase64 }); } catch(e) { canvasSending = false; btn.textContent = '🚀 傳送作業給老師'; updateSendButtons(); alert('作業傳送失敗，請檢查連線。'); return; }
 
             setTimeout(() => {
-                alert('🎉 作業已成功傳送給老師！');
+                alert(sendingConnection === conn && sendingConnection.open ? '📤 作業已送出，請老師確認是否收到。' : '⚠️ 傳送期間連線已中斷，請向老師確認後重試。');
                 btn.textContent = '🚀 再次傳送';
                 canvasSending = false; updateSendButtons();
             }, 500);
